@@ -31,7 +31,7 @@ button,input,select{font:inherit;color:var(--ink);min-height:44px;border-radius:
 button{cursor:pointer;border:1px solid var(--line);background:#fff;padding:8px 14px}
 input,select{width:100%;border:1px solid #93a19c;background:#fff;padding:8px 10px}
 button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #6fb5aa;outline-offset:1px}
-button:disabled{opacity:.55}
+button:disabled,select:disabled{opacity:.55}
 .main{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
 #app{padding:14px 14px 40px}
 .info{font-size:14px;color:var(--mute);margin:0 0 12px}
@@ -230,15 +230,23 @@ function machines() {
   ['bd', 'pm', 'obs', 'insp', 'nas', 'spare'].forEach(function (k) { D[k].forEach(function (x) { if (x.m !== 'NOT ENTERED') m[x.line + '|' + x.m] = 1; }); });
   return Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); });
 }
+function lineOrder(l) { var k = ['RIM LINE', 'DISC LINE', 'ASSEMBLY LINE', 'SLR']; for (var i = 0; i < k.length; i++) if (l.indexOf(k[i]) === 0) return i; return k.length; }
 function finder(now) {
-  var s = el('select', { id: 'fm' }, [el('option', { value: '', textContent: 'Choose a machine' })]), g, line = '';
-  machines().forEach(function (k) {
-    var p = k.split('|');
-    if (p[0] !== line) { line = p[0]; g = el('optgroup', { label: line }); s.append(g); }
-    g.append(el('option', { value: k, textContent: p[1] }));
-  });
-  s.value = now; s.onchange = function () { if (s.value) go('m/' + encodeURIComponent(s.value)); };
-  return el('div', { className: 'card find' }, [el('label', { htmlFor: 'fm', textContent: 'See everything about one machine' }), s]);
+  var all = machines().map(function (k) { return k.split('|'); }), seen = {}, line = now.split('|')[0];
+  all.forEach(function (p) { seen[p[0]] = 1; });
+  var opt = function (v, t) { return el('option', { value: v, textContent: t }); };
+  var ls = el('select', { id: 'fl' }, [opt('', 'Choose a line')].concat(Object.keys(seen).sort(function (a, b) {
+    return lineOrder(a) - lineOrder(b) || a.localeCompare(b, 'en', { numeric: true });
+  }).map(function (l) { return opt(l, l); })));
+  var ms = el('select', { id: 'fm' });
+  var fill = function () {
+    ms.disabled = !ls.value;
+    ms.replaceChildren.apply(ms, [opt('', ls.value ? 'Choose a machine' : 'Choose a line first')].concat(all.filter(function (p) { return p[0] === ls.value; }).map(function (p) { return opt(p.join('|'), p[1]); })));
+  };
+  ls.value = now ? line : F.line && seen[F.line] ? F.line : ''; fill(); ms.value = now;
+  ls.onchange = function () { F.line = ls.value; fill(); };
+  ms.onchange = function () { if (ms.value) go('m/' + encodeURIComponent(ms.value)); };
+  return el('div', { className: 'card find' }, [el('b', { textContent: 'See everything about one machine' }), el('div', {}, [el('label', { htmlFor: 'fl', textContent: 'Line' }), ls]), el('div', {}, [el('label', { htmlFor: 'fm', textContent: 'Machine' }), ms])]);
 }
 function machinePage(box, key) {
   key = decodeURIComponent(key); box.append(finder(key));
