@@ -75,7 +75,7 @@ dialog{border:0;border-radius:10px;padding:12px;max-width:min(94vw,900px)}dialog
 </style>
 </head>
 <body>
-<header><div class="wrap hbar"><button id="back" hidden aria-label="Back to home">←</button><h1 id="title">Maintenance</h1><button id="qr" hidden>Bar code</button><button id="fresh" hidden>Refresh</button></div></header>
+<header><div class="wrap hbar"><button id="back" hidden aria-label="Back to home">←</button><h1 id="title">Maintenance</h1><button id="fresh" hidden>Refresh</button></div></header>
 <div class="wrap" id="install" hidden style="padding-top:14px"><button class="main" style="width:100%">Install app on this phone</button></div>
 <form id="signIn" class="box" hidden><div class="card">
   <h2>Sign in</h2>
@@ -113,7 +113,7 @@ function el(tag, props, kids) {
 function kept(k) { try { return localStorage.getItem(k) || ''; } catch (x) { return ''; } }
 function setToken(v) { token = v; try { if (v) localStorage.setItem('maintToken', v); else localStorage.removeItem('maintToken'); } catch (x) {} }
 function askSignIn(t) {
-  setToken(''); saveData(null); D = null; route = ''; $('app').replaceChildren(); $('app').hidden = $('fresh').hidden = $('back').hidden = $('qr').hidden = true; $('signIn').hidden = false;
+  setToken(''); saveData(null); D = null; route = ''; $('app').replaceChildren(); $('app').hidden = $('fresh').hidden = $('back').hidden = true; $('signIn').hidden = false;
   ['pic', 'pwBox'].forEach(function (d) { if ($(d).open) $(d).close(); });
   $('title').textContent = 'Maintenance'; $('sMsg').textContent = t; $('name').value = $('pw').value = ''; $('name').focus();
 }
@@ -263,7 +263,7 @@ window.addEventListener('popstate', function (e) { if ($('pic').open) $('pic').c
 function show() {
   if (!D) return;
   var h = decodeURIComponent(route), key = h.split('/')[0], p = key === 'pm' && !D.showPm ? null : PAGES[key], box = $('app');
-  $('back').hidden = !p; $('qr').hidden = !!p; $('title').textContent = p ? (key === 'm' && h.length > 2 ? h.split('|')[1] : p.title) : 'Maintenance';
+  $('back').hidden = !p; $('title').textContent = p ? (key === 'm' && h.length > 2 ? h.split('|')[1] : p.title) : 'Maintenance';
   box.replaceChildren();
   if (D.problems.length) box.append(el('p', { className: 'warn', textContent: 'Could not read: ' + D.problems.join(', ') + '. Other sections are up to date.' }));
   if (p) p.draw(box, h.slice(key.length + 1)); else home(box);
@@ -619,59 +619,6 @@ function zip(files) {
     at += h.length + name.length + body.length; size += d.length + name.length;
   });
   return out.concat(dir, rec([[0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [size, 4], [at, 4], [0, 2]]));
-}
-
-/* ---------- bar code (QR) ---------- */
-$('qr').onclick = function () {
-  var n = ++picNo;
-  $('picBox').replaceChildren(el('p', { textContent: 'Making the bar code…' })); $('pic').showModal();
-  $('picBox').replaceChildren(el('p', { textContent: 'Scan with the phone camera, then tap Install.', style: 'margin:0 0 8px' }), el('img', { src: qrImage(location.origin + location.pathname), alt: 'Bar code that opens this app' }));
-};
-/* QR version 6, correction level L, mask 0: up to 134 characters. */
-function qrImage(text) {
-  var N = 41, D8 = 136, E = 18, b = new TextEncoder().encode(text), bits = [], g = [], fix = [], i, j, k;
-  if (b.length > 134) throw new Error('Link too long');
-  var put = function (v, n) { while (n--) bits.push(v >> n & 1); };
-  put(4, 4); put(b.length, 8); b.forEach(function (x) { put(x, 8); }); put(0, 4);
-  var data = [];
-  for (i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
-  for (i = 0; data.length < D8; i++) data.push(i % 2 ? 17 : 236);
-  var mul = function (x, y) { var r = 0; for (var z = 7; z >= 0; z--) { r = r << 1 ^ (r >> 7) * 285; if (y >> z & 1) r ^= x; } return r; };
-  var gen = [1], root = 1;
-  for (i = 0; i < E; i++) { gen = gen.concat(0).map(function (v, q) { return v ^ (q ? mul(gen[q - 1], root) : 0); }); root = mul(root, 2); }
-  var blocks = [data.slice(0, 68), data.slice(68)], ecc = blocks.map(function (d) {
-    var r = d.concat(Array(E).fill(0));
-    for (var a = 0; a < d.length; a++) { var f = r[a]; for (var q = 0; q <= E; q++) r[a + q] ^= mul(gen[q], f); }
-    return r.slice(d.length);
-  }), all = [];
-  for (i = 0; i < 68; i++) all.push(blocks[0][i], blocks[1][i]);
-  for (i = 0; i < E; i++) all.push(ecc[0][i], ecc[1][i]);
-  for (i = 0; i < N; i++) { g.push(Array(N).fill(0)); fix.push(Array(N).fill(0)); }
-  var set = function (y, x, v) { if (y >= 0 && x >= 0 && y < N && x < N) { g[y][x] = v ? 1 : 0; fix[y][x] = 1; } };
-  for (i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
-  [[3, 3, 4], [3, N - 4, 4], [N - 4, 3, 4], [34, 34, 2]].forEach(function (c) {
-    for (var y = -c[2]; y <= c[2]; y++) for (var x = -c[2]; x <= c[2]; x++) { var d = Math.max(Math.abs(x), Math.abs(y)); set(c[0] + y, c[1] + x, c[2] === 4 ? d !== 2 && d !== 4 : d !== 1); }
-  });
-  var F = 0x77c4;
-  for (i = 0; i < 15; i++) {
-    k = F >> i & 1;
-    if (i < 6) set(i, 8, k); else if (i < 8) set(i + 1, 8, k); else set(N - 15 + i, 8, k);
-    if (i < 8) set(8, N - 1 - i, k); else set(8, i === 8 ? 7 : 14 - i, k);
-  }
-  set(N - 8, 8, 1);
-  var at = 0, up = true;
-  for (j = N - 1; j > 0; j -= 2) {
-    if (j === 6) j = 5;
-    for (i = 0; i < N; i++) for (k = 0; k < 2; k++) {
-      var y = up ? N - 1 - i : i, x = j - k;
-      if (!fix[y][x]) { g[y][x] = (at < all.length * 8 ? all[at >> 3] >> 7 - at % 8 & 1 : 0) ^ ((x + y) % 2 === 0 ? 1 : 0); at++; }
-    }
-    up = !up;
-  }
-  var S = 8, c = el('canvas', { width: (N + 8) * S, height: (N + 8) * S }), t = c.getContext('2d');
-  t.fillStyle = '#fff'; t.fillRect(0, 0, c.width, c.height); t.fillStyle = '#000';
-  g.forEach(function (r, y) { r.forEach(function (v, x) { if (v) t.fillRect((x + 4) * S, (y + 4) * S, S, S); }); });
-  return c.toDataURL('image/png');
 }
 
 /* Install button: shown only where the phone allows it and the app is not installed yet. */
