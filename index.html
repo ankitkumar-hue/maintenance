@@ -1,0 +1,549 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#1f3b37">
+<meta name="apple-mobile-web-app-title" content="Maintenance">
+<meta property="og:title" content="MAINTENANCE APP">
+<meta property="og:description" content="Tap to open">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://ankitkumar-hue.github.io/maintenance/">
+<meta property="og:image" content="https://ankitkumar-hue.github.io/maintenance/card.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<title>Maintenance</title>
+<style>
+:root{--ink:#1a2422;--mute:#586662;--line:#d3dbd8;--bg:#eff3f1;--card:#fff;--brand:#1f3b37;--link:#0f5f56;--bar:#2b7a70;--red:#b3261e;--redbg:#fcebe9;--amber:#7d4a00;--amberbg:#fff2da;--green:#1d6b3a;--greenbg:#e6f4ea}
+*{box-sizing:border-box}[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.45 Roboto,"Segoe UI",-apple-system,Arial,sans-serif}
+header{background:var(--brand);color:#fff;position:sticky;top:0;z-index:5;padding:env(safe-area-inset-top) 0 0}
+.wrap{max-width:900px;margin:0 auto;padding:0 14px}
+.hbar{display:flex;align-items:center;gap:8px;min-height:56px}
+.hbar h1{font-size:19px;margin:0;flex:1;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.hbar button{background:transparent;border:1px solid #ffffff66;color:#fff}
+button,input,select{font:inherit;color:var(--ink);min-height:44px;border-radius:8px}
+button{cursor:pointer;border:1px solid var(--line);background:#fff;padding:8px 14px}
+input,select{width:100%;border:1px solid #93a19c;background:#fff;padding:8px 10px}
+button:focus-visible,input:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #6fb5aa;outline-offset:1px}
+button:disabled{opacity:.55}
+.main{background:var(--brand);border-color:var(--brand);color:#fff;font-weight:600}
+#app{padding:14px 14px 40px}
+.info{font-size:14px;color:var(--mute);margin:0 0 12px}
+.warn{background:var(--amberbg);color:var(--amber);border-radius:8px;padding:10px 12px;margin:0 0 12px;font-size:15px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(260px,1fr));gap:12px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:10px;padding:14px}
+.tile{display:block;width:100%;text-align:left}
+.tile h2{font-size:16px;margin:0 0 6px;color:var(--link)}
+.big{font-size:30px;font-weight:700;line-height:1.15;font-variant-numeric:tabular-nums}
+.big small{font-size:15px;font-weight:400;color:var(--mute)}
+.tile p{margin:4px 0 0;font-size:15px;color:var(--mute)}
+.red{color:var(--red)}
+.find{display:grid;gap:6px;margin-bottom:12px}
+label{display:block;font-size:14px;color:var(--mute);margin-bottom:3px}
+.filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px}
+.stats{display:flex;flex-wrap:wrap;gap:6px 26px;margin-bottom:12px}.stats div{font-size:14px;color:var(--mute)}
+.stats b{display:block;font-size:23px;color:var(--ink);font-variant-numeric:tabular-nums}
+.stats b.red{color:var(--red)}
+h3{font-size:16px;margin:20px 0 8px}
+.item{margin-bottom:10px}.item .t{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+.item .t button{border:0;background:none;padding:0;min-height:32px;font-weight:700;color:var(--link);text-align:left}
+.item p{margin:4px 0 0;overflow-wrap:anywhere}.item .s{font-size:14px;color:var(--mute)}
+.tag{font-size:13px;font-weight:600;border-radius:6px;padding:2px 8px;white-space:nowrap;background:#e9eeec;color:var(--ink)}
+.tag.bad{background:var(--redbg);color:var(--red)}.tag.mid{background:var(--amberbg);color:var(--amber)}.tag.ok{background:var(--greenbg);color:var(--green)}
+.acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acts button{font-size:14px;color:var(--link)}
+.bars{display:grid;gap:4px}.bar{display:grid;grid-template-columns:minmax(90px,34%) 1fr 84px;gap:8px;align-items:center;border:0;background:none;padding:2px 0;min-height:36px;text-align:left;font-size:14px;width:100%}
+.bar i{display:block;height:16px;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.seg button{font-size:14px;padding:6px 12px}.seg button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
+.box{max-width:380px;margin:32px auto;padding:0 14px}.box h2,#pwForm h2{margin:0 0 14px;font-size:20px}.f{margin-bottom:14px}.box .main{width:100%}.show{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)}.show input{width:20px;min-height:20px;margin:0}
+.err{color:var(--red);font-size:15px;margin-top:8px}
+dialog{border:0;border-radius:10px;padding:12px;max-width:min(94vw,900px)}dialog::backdrop{background:#000a}dialog img{display:block;max-width:100%;max-height:76vh;margin-bottom:10px}
+</style>
+</head>
+<body>
+<header><div class="wrap hbar"><button id="back" hidden aria-label="Back to home">←</button><h1 id="title">Maintenance</h1><button id="qr" hidden>Bar code</button><button id="fresh" hidden>Refresh</button></div></header>
+<div class="wrap" id="install" hidden style="padding-top:14px"><button class="main" style="width:100%">Install app on this phone</button></div>
+<form id="signIn" class="box" hidden><div class="card">
+  <h2>Sign in</h2>
+  <div class="f"><label for="name">User name</label><input id="name" maxlength="30" autocapitalize="characters" autocomplete="username" required></div>
+  <div class="f"><label for="pw">Password</label><input id="pw" type="password" maxlength="60" autocomplete="current-password" required></div>
+  <div class="f"><label class="show"><input type="checkbox" class="eye">Show password</label></div>
+  <button class="main" id="go">Sign in</button><div id="sMsg" role="alert" class="err"></div>
+</div></form>
+<dialog id="pwBox"><form id="pwForm">
+  <h2>Change password</h2>
+  <div class="f"><label for="p0">Old password</label><input id="p0" type="password" maxlength="60" autocomplete="current-password" required></div>
+  <div class="f"><label for="p1">New password (at least 8 characters)</label><input id="p1" type="password" maxlength="60" autocomplete="new-password" required></div>
+  <div class="f"><label for="p2">New password again</label><input id="p2" type="password" maxlength="60" autocomplete="new-password" required></div>
+  <div class="f"><label class="show"><input type="checkbox" class="eye">Show passwords</label></div>
+  <button class="main" id="pwGo">Save</button> <button type="button" id="pwX">Cancel</button><div id="pMsg" role="alert" class="err"></div>
+</form></dialog>
+<main class="wrap" id="app" hidden></main>
+<dialog id="pic"><div id="picBox"></div><button id="picX">Close</button></dialog>
+<script>
+var API_URL = 'https://script.google.com/macros/s/AKfycbxF2tNoWv2XOp8sp9ogwRphsn5idWoZ3RR5vq_huCJyLOMTPGPeOW9ntV84SDejD5uy/exec';
+var $ = function (id) { return document.getElementById(id); };
+var D = null, F = {}, loading = false, token = kept('maintToken');
+var fmt = function (n, d) { return Number(n).toLocaleString('en-IN', { maximumFractionDigits: d || 0 }); };
+
+function el(tag, props, kids) {
+  var e = document.createElement(tag);
+  Object.keys(props || {}).forEach(function (k) {
+    if (k.slice(0, 5) === 'aria-') e.setAttribute(k, props[k]); else e[k] = props[k];
+  });
+  (kids || []).forEach(function (c) { e.append(c); });
+  return e;
+}
+
+/* ---------- connection and login ---------- */
+function kept(k) { try { return localStorage.getItem(k) || ''; } catch (x) { return ''; } }
+function setToken(v) { token = v; try { if (v) localStorage.setItem('maintToken', v); else localStorage.removeItem('maintToken'); } catch (x) {} }
+function askSignIn(t) {
+  setToken(''); saveData(null); D = null; route = ''; $('app').replaceChildren(); $('app').hidden = $('fresh').hidden = $('back').hidden = $('qr').hidden = true; $('signIn').hidden = false;
+  ['pic', 'pwBox'].forEach(function (d) { if ($(d).open) $(d).close(); });
+  $('title').textContent = 'Maintenance'; $('sMsg').textContent = t; $('name').value = $('pw').value = ''; $('name').focus();
+}
+$('signIn').onsubmit = function (e) {
+  e.preventDefault(); $('go').disabled = true; $('sMsg').textContent = '';
+  post('signIn', [$('name').value, $('pw').value], function (t) { $('go').disabled = false; $('name').value = $('pw').value = ''; setToken(t); load(90); },
+    function (t) { $('go').disabled = false; $('sMsg').textContent = t; });
+};
+[].forEach.call(document.querySelectorAll('.eye'), function (c) {
+  c.onchange = function () { (c.closest('form') === $('signIn') ? ['pw'] : ['p0', 'p1', 'p2']).forEach(function (i) { $(i).type = c.checked ? 'text' : 'password'; }); };
+});
+$('pwX').onclick = function () { $('pwBox').close(); };
+$('pwForm').onsubmit = function (e) {
+  e.preventDefault();
+  if ($('p1').value !== $('p2').value) { $('pMsg').textContent = 'The two new passwords are not the same.'; return; }
+  $('pwGo').disabled = true; $('pMsg').textContent = '';
+  post('changePassword', [$('p0').value, $('p1').value], function (t) { $('pwGo').disabled = false; setToken(t); $('pwForm').reset(); $('pwBox').close(); alert('Password changed.'); },
+    function (t) { $('pwGo').disabled = false; $('pMsg').textContent = t.replace('User name or password', 'The old password'); });
+};
+function post(fn, args, ok, bad) {
+  var stop = new AbortController(), timer = setTimeout(function () { stop.abort(); }, 90000);
+  fetch(API_URL, { method: 'POST', credentials: 'omit', signal: stop.signal, body: JSON.stringify({ fn: fn, args: args, token: token }) })
+    .then(function (r) { return r.json(); })
+    .catch(function () { return { error: 'No connection to the server. Check the internet and try again.' }; })
+    .then(function (d) {
+      clearTimeout(timer);
+      if (d.signIn) askSignIn(d.error);
+      if (d.error) bad(d.error); else ok(d.data);
+    });
+}
+/* The last data stays on the phone until sign out, so the app opens at once. */
+function saveData(d) { try { if (d) localStorage.setItem('maintData', JSON.stringify(d)); else localStorage.removeItem('maintData'); } catch (x) { try { localStorage.removeItem('maintData'); } catch (y) {} } }
+function savedData() { try { return JSON.parse(kept('maintData') || 'null'); } catch (x) { return null; } }
+function load(days) {
+  if (loading) return;
+  loading = true; $('signIn').hidden = true; $('app').hidden = false; $('fresh').hidden = false; $('fresh').disabled = true; $('fresh').textContent = 'Updating…';
+  var first = !D;
+  if (first) $('app').replaceChildren(el('p', { className: 'info', textContent: 'Loading the maintenance data. This can take a few seconds…' }));
+  post('getData', [days], function (d) { loading = false; $('fresh').disabled = false; $('fresh').textContent = 'Refresh'; if (!token) return; D = d; if (d.days === 90) saveData(d); show(); },
+    function (t) {
+      loading = false; $('fresh').disabled = false; $('fresh').textContent = 'Refresh';
+      if (!token) return;
+      if (first) $('app').replaceChildren(el('p', { className: 'err', textContent: t })); else { alert(t); show(); }
+    });
+}
+
+/* ---------- dates ---------- */
+function plus(iso, n) { var d = new Date(iso + 'T00:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); }
+function gap(a, b) { return Math.round((Date.parse(b) - Date.parse(a)) / 86400000); }
+function dmy(iso) { return iso ? iso.split('-').reverse().join('-') : '–'; }
+function days(n) { return fmt(n) + (n === 1 ? ' day' : ' days'); }
+function hrs(min) { return fmt(min / 60, 1) + ' h'; }
+function sum(a) { return a.reduce(function (s, x) { return s + x.min; }, 0); }
+function newest(a) { return a.slice().sort(function (x, y) { var p = x.date + (x.time || x.start || ''), q = y.date + (y.time || y.start || ''); return p < q ? 1 : p > q ? -1 : 0; }); }
+function said(t) { return t && !/^(ok|nil|na|no|-|\.)$/i.test(t.trim()); }
+
+/* ---------- what counts as what ---------- */
+function pmState(p) {
+  if (p.ok) return { k: 'done', t: p.due && p.done > p.due ? 'Done ' + days(gap(p.due, p.done)) + ' late' : 'Done', c: 'ok' };
+  if (!p.due) return { k: 'nodate', t: 'No due date', c: 'mid' };
+  var n = gap(D.today, p.due);
+  return n < 0 ? { k: 'late', t: days(-n) + ' overdue', c: 'bad' } : { k: 'due', t: n ? 'Due in ' + days(n) : 'Due today', c: n < 8 ? 'mid' : '' };
+}
+function lastPer(list) { var m = {}; newest(list).forEach(function (x) { var k = x.line + '|' + x.m; if (!m[k]) m[k] = x; }); return Object.keys(m).map(function (k) { return m[k]; }); }
+function spareState(s) {
+  if (s.off && s.off < s.fit) return { t: 'Check dates in sheet', c: 'mid', n: -1 };
+  var n = gap(s.fit, s.off || D.today);
+  return s.off ? { t: 'Removed after ' + days(n), c: '', n: n } : { t: n < 0 ? 'Check dates in sheet' : 'In use ' + days(n), c: n < 0 ? 'mid' : 'ok', n: n };
+}
+function inspBad(x) { return x.bad.length || said(x.note); }
+
+/* ---------- pages ---------- */
+var PAGES = {
+  bd: { title: 'Breakdowns', draw: bdPage }, pm: { title: 'Preventive maintenance', draw: pmPage }, obs: { title: 'Observations', draw: obsPage },
+  insp: { title: 'Shift inspection', draw: inspPage }, nas: { title: 'NAS values', draw: nasPage }, spare: { title: 'Spare life', draw: sparePage }, m: { title: 'Machine', draw: machinePage }
+};
+var route = '';
+function go(h) { route = h; show(); scrollTo(0, 0); }
+function show() {
+  if (!D) return;
+  var h = decodeURIComponent(route), key = h.split('/')[0], p = key === 'pm' && !D.showPm ? null : PAGES[key], box = $('app');
+  $('back').hidden = !p; $('qr').hidden = !!p; $('title').textContent = p ? (key === 'm' && h.length > 2 ? h.split('|')[1] : p.title) : 'Maintenance';
+  box.replaceChildren();
+  if (D.problems.length) box.append(el('p', { className: 'warn', textContent: 'Could not read: ' + D.problems.join(', ') + '. Other sections are up to date.' }));
+  if (p) p.draw(box, h.slice(key.length + 1)); else home(box);
+}
+$('back').onclick = function () { go(''); };
+$('fresh').onclick = function () { load(D ? D.days : 90); };
+
+function home(box) {
+  var t = D.today, y = plus(t, -1), in_ = function (a, b) { return D.bd.filter(function (x) { return x.date >= a && x.date <= b; }); };
+  var wk = in_(plus(t, -7), y), pw = in_(plus(t, -14), plus(t, -8)), now = in_(t, t), top = rank(wk, 'm')[0];
+  var pm = D.pm.map(pmState), n = function (k) { return pm.filter(function (s) { return s.k === k; }).length; };
+  var soon = D.pm.filter(function (p) { return !p.ok && p.due >= t && p.due <= plus(t, 7); }).length;
+  var open = D.obs.filter(function (o) { return !o.ok; }), old = open.map(function (o) { return o.date; }).filter(Boolean).sort()[0];
+  var last = lastPer(D.insp), today = D.insp.filter(function (x) { return x.date === t; }), rem = D.insp.filter(function (x) { return x.date >= y && inspBad(x); });
+  var nas = lastPer(D.nas), high = nas.filter(function (x) { return x.value > D.nasLimit; });
+  var used = D.spare.filter(function (s) { return !s.off; }), changed = D.spare.filter(function (s) { return s.off >= s.fit && s.off >= plus(t, -30); });
+  box.append(el('p', { className: 'info', textContent: 'Updated ' + dmy(D.at.slice(0, 10)) + ', ' + D.at.slice(11) }), finder(''));
+  var tile = function (h, title, big, small, lines, red) {
+    var b = el('button', { className: 'card tile' }, [el('h2', { textContent: title }), el('div', { className: 'big' + (red ? ' red' : '') }, [big + ' ', el('small', { textContent: small })])]);
+    lines.filter(Boolean).forEach(function (l) { b.append(el('p', { textContent: l })); });
+    b.onclick = function () { go(h); }; return b;
+  };
+  box.append(el('div', { className: 'tiles' }, [
+    tile('bd', 'Breakdowns', hrs(sum(wk)), 'in the last 7 full days', [fmt(wk.length) + ' breakdowns. Previous 7 days: ' + hrs(sum(pw)) + ', ' + fmt(pw.length) + '.',
+      top && 'Most time: ' + top.name + ', ' + hrs(top.min), 'Today so far: ' + fmt(now.length) + ', ' + hrs(sum(now))]),
+    D.showPm && tile('pm', 'Preventive maintenance', fmt(n('late')), 'overdue', [soon + ' due in the next 7 days', n('done') + ' of ' + D.pm.length + ' in the plan completed'], n('late')),
+    tile('obs', 'Observations', fmt(open.length), 'pending', [old && 'Oldest: ' + days(gap(old, t)), fmt(D.obs.length - open.length) + ' of ' + fmt(D.obs.length) + ' closed']),
+    tile('insp', 'Shift inspection', fmt(today.length), 'checks today', [last.filter(function (x) { return x.status === 'STOPPED'; }).length + ' of ' + last.length + ' machines stopped at last check', rem.length + ' checks with remarks since yesterday']),
+    tile('nas', 'NAS values', fmt(high.length), 'above ' + D.nasLimit + ' at last test', ['Of ' + nas.length + ' machines tested'], high.length),
+    tile('spare', 'Spare life', fmt(changed.length), 'removed in the last 30 days', [used.length + ' spares in use'])
+  ].filter(Boolean)));
+  var ch = el('button', { textContent: 'Change password' }), out = el('button', { textContent: 'Sign out' });
+  ch.onclick = function () { $('pwForm').reset(); ['p0', 'p1', 'p2'].forEach(function (i) { $(i).type = 'password'; }); $('pMsg').textContent = ''; $('pwBox').showModal(); };
+  out.onclick = function () { askSignIn(''); };
+  box.append(el('div', { className: 'acts', style: 'margin-top:20px' }, [ch, out]));
+}
+
+/* ---------- machine search ---------- */
+function machines() {
+  var m = {};
+  ['bd', 'pm', 'obs', 'insp', 'nas', 'spare'].forEach(function (k) { D[k].forEach(function (x) { if (x.m !== 'NOT ENTERED') m[x.line + '|' + x.m] = 1; }); });
+  return Object.keys(m).sort(function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); });
+}
+function finder(now) {
+  var s = el('select', { id: 'fm' }, [el('option', { value: '', textContent: 'Choose a machine' })]), g, line = '';
+  machines().forEach(function (k) {
+    var p = k.split('|');
+    if (p[0] !== line) { line = p[0]; g = el('optgroup', { label: line }); s.append(g); }
+    g.append(el('option', { value: k, textContent: p[1] }));
+  });
+  s.value = now; s.onchange = function () { if (s.value) go('m/' + encodeURIComponent(s.value)); };
+  return el('div', { className: 'card find' }, [el('label', { htmlFor: 'fm', textContent: 'See everything about one machine' }), s]);
+}
+function machinePage(box, key) {
+  key = decodeURIComponent(key); box.append(finder(key));
+  var of = function (k) { return D[k].filter(function (x) { return x.line + '|' + x.m === key; }); };
+  var bd = newest(of('bd')), pm = of('pm'), obs = newest(of('obs')), insp = newest(of('insp')), nas = newest(of('nas')), sp = spareSort(of('spare'));
+  box.append(el('p', { className: 'info', textContent: key.split('|')[0] }), stats([['Breakdowns, ' + D.days + ' days', fmt(bd.length)], ['Breakdown time', hrs(sum(bd))], ['Pending observations', fmt(obs.filter(function (o) { return !o.ok; }).length)]]));
+  if (D.showPm) part('Preventive maintenance', pm, pmItem, 5);
+  part('Observations', obs.filter(function (o) { return !o.ok; }).concat(obs.filter(function (o) { return o.ok; })), obsItem, 5);
+  part('Breakdowns', bd, bdItem, 5); part('Shift inspection', insp, inspItem, 3); part('NAS values', nas, nasItem, 3); part('Spare life', sp, spareItem, 5);
+  function part(title, list, item, n) {
+    box.append(el('h3', { textContent: title + (list.length ? ' (' + fmt(list.length) + ')' : '') }));
+    if (!list.length) box.append(el('p', { className: 'info', textContent: 'No records.' })); else more(box, list, function (x) { return item(x, true); }, n);
+  }
+}
+
+/* ---------- shared pieces ---------- */
+function stats(a) { return el('div', { className: 'card stats' }, a.map(function (s) { return el('div', {}, [el('b', { textContent: s[1], className: s[2] || '' }), s[0]]); })); }
+function more(box, list, item, n) {
+  var hold = el('div'), at = 0, b = el('button');
+  var next = function () {
+    list.slice(at, at + n).forEach(function (x) { hold.append(item(x)); }); at += n; n = 30;
+    b.hidden = at >= list.length; b.textContent = 'Show more (' + fmt(list.length - at) + ' left)';
+  };
+  b.onclick = next; next(); box.append(hold, b);
+}
+/* Filters: [key, label, options or 'text']. Values stay while the app is open. */
+function filters(box, page, defs, draw) {
+  var f = F[page] = F[page] || {}, row = el('div', { className: 'filters' }), body = el('div');
+  defs.forEach(function (d) {
+    var id = page + d[0], i;
+    if (d[2] === 'text') { i = el('input', { id: id, type: 'search', placeholder: 'Machine or word' }); i.oninput = function () { f[d[0]] = i.value; run(); }; }
+    else { i = el('select', { id: id }, d[2].map(function (o) { return el('option', { value: o[0], textContent: o[1] }); })); i.onchange = function () { f[d[0]] = i.value; run(); }; }
+    if (f[d[0]] === undefined) f[d[0]] = d[3] || '';
+    i.value = f[d[0]];
+    row.append(el('div', {}, [el('label', { htmlFor: id, textContent: d[1] }), i]));
+  });
+  var run = function () { body.replaceChildren(); draw(body, f); };
+  box.append(row, body); run();
+}
+function lines(k) { var m = {}; D[k].forEach(function (x) { m[x.line] = 1; }); return [['', 'All lines']].concat(Object.keys(m).sort().map(function (l) { return [l, l]; })); }
+function hit(x, f, words) {
+  if (f.line && x.line !== f.line) return false;
+  var q = (f.q || '').trim().toLowerCase();
+  return !q || q.split(/\s+/).every(function (w) { return [x.m, x.as, x.line].concat(words).join(' ').toLowerCase().indexOf(w) >= 0; });
+}
+function rank(list, k) {
+  var m = {};
+  list.forEach(function (x) { var id = k === 'm' ? x.line + '|' + x.m : x[k] || 'NOT ENTERED'; var r = m[id] = m[id] || { id: id, name: k === 'm' ? x.m : id, min: 0, n: 0 }; r.min += x.min; r.n++; });
+  return Object.keys(m).map(function (i) { return m[i]; }).sort(function (a, b) { return b.min - a.min; });
+}
+function item(x, inMachine, tag, bits, photos) {
+  var name = el(inMachine ? 'b' : 'button', { textContent: inMachine ? (x.date ? dmy(x.date) : x.what || 'Plan') : x.m });
+  if (!inMachine) name.onclick = function () { go('m/' + encodeURIComponent(x.line + '|' + x.m)); };
+  var c = el('div', { className: 'card item' }, [el('div', { className: 't' }, [name].concat(tag ? [el('span', { className: 'tag ' + tag.c, textContent: tag.t })] : []))]);
+  bits.filter(function (b) { return b && b[1]; }).forEach(function (b) { c.append(el('p', { className: b[0] }, [b[1]])); });
+  var ph = (photos || []).filter(function (p) { return p[1]; });
+  if (ph.length) c.append(el('div', { className: 'acts' }, ph.map(function (p) { var b = el('button', { textContent: p[0] }); b.onclick = function () { photo(p[1]); }; return b; })));
+  return c;
+}
+var picNo = 0;
+function photo(id) {
+  var n = ++picNo;
+  $('picBox').replaceChildren(el('p', { textContent: 'Loading photo…' })); $('pic').showModal();
+  post('getPhoto', [id], function (u) { if (n === picNo) $('picBox').replaceChildren(el('img', { src: u, alt: 'Photo from the sheet' })); },
+    function (t) { if (n === picNo) $('picBox').replaceChildren(el('p', { className: 'err', textContent: t })); });
+}
+$('picX').onclick = function () { picNo++; $('pic').close(); };
+function excel(box, name, head, width, rows) {
+  if (!rows.length) return;
+  var b = el('button', { textContent: 'Download Excel (' + fmt(rows.length) + ')' });
+  b.onclick = function () {
+    var u = URL.createObjectURL(xlsx([{ name: name, head: head, width: width, rows: rows }]));
+    var a = el('a', { href: u, download: name.replace(/\W+/g, '_') + '_' + D.today + '.xlsx' });
+    document.body.append(a); a.click(); a.remove(); setTimeout(function () { URL.revokeObjectURL(u); }, 60000);
+  };
+  box.append(el('div', { className: 'acts', style: 'margin:0 0 12px' }, [b]));
+}
+
+/* ---------- breakdowns ---------- */
+function bdItem(x, inM) {
+  return item(x, inM, { t: fmt(x.min) + ' min', c: x.min >= 120 ? 'bad' : '' }, [
+    ['s', (inM ? '' : x.line + ', ' + dmy(x.date) + ', ') + 'Shift ' + x.shift + (x.start ? ', ' + x.start + (x.end ? '–' + x.end : '') : '') + ', ' + x.dept.toLowerCase()], ['', x.text],
+    ['s', x.cause && 'Cause: ' + x.cause], ['s', x.work && 'Action: ' + x.work], ['s', x.reco && 'Recommendation: ' + x.reco], ['s', x.sap && 'Spare SAP code: ' + x.sap], ['s', x.by && 'Shift in-charge: ' + x.by]], [['View photo', x.photo]]);
+}
+function bdPage(box) {
+  filters(box, 'bd', [['d', 'Period', [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last 1 year']], '7'], ['dept', 'Department', [['', 'All'], ['MECHANICAL', 'Mechanical'], ['ELECTRICAL', 'Electrical'], ['UTILITY', 'Utility']]],
+    ['line', 'Line', lines('bd')], ['q', 'Search', 'text']], function (b, f) {
+    if (+f.d > D.days) { b.append(el('p', { className: 'info', textContent: 'Loading older breakdowns…' })); load(+f.d); return; }
+    var from = plus(D.today, 1 - f.d), list = newest(D.bd.filter(function (x) { return x.date >= from && (!f.dept || x.dept === f.dept) && hit(x, f, [x.key, x.text, x.cause, x.work, x.sap]); }));
+    b.append(stats([['Breakdowns', fmt(list.length)], ['Total time', hrs(sum(list))], ['Average', list.length ? fmt(sum(list) / list.length) + ' min' : '–']]));
+    if (list.length) {
+      f.by = f.by || 'm';
+      var seg = el('div', { className: 'seg' }), bars = el('div', { className: 'bars' });
+      var draw = function () {
+        [].forEach.call(seg.children, function (s) { s.setAttribute('aria-pressed', s.dataset.k === f.by); });
+        var r = rank(list, f.by).slice(0, 10);
+        bars.replaceChildren.apply(bars, r.map(function (x) {
+          var w = el('i'); w.style.width = Math.max(1, 100 * x.min / (r[0].min || 1)) + '%';
+          var row = el(f.by === 'm' ? 'button' : 'div', { className: 'bar' }, [el('span', { textContent: x.name }), el('span', {}, [w]), el('span', { textContent: hrs(x.min) + ' (' + x.n + ')' })]);
+          if (f.by === 'm') row.onclick = function () { go('m/' + encodeURIComponent(x.id)); };
+          return row;
+        }));
+      };
+      [['m', 'Machine'], ['line', 'Line'], ['key', 'Problem type']].forEach(function (k) { var s = el('button', { textContent: k[1] }); s.dataset.k = k[0]; s.onclick = function () { f.by = k[0]; draw(); }; seg.append(s); });
+      b.append(el('h3', { textContent: 'Most breakdown time: hours (number)' }), el('div', { className: 'card' }, [seg, bars])); draw();
+    }
+    b.append(el('h3', { textContent: 'Breakdowns, newest first' }));
+    excel(b, 'Breakdowns', ['DATE', 'SHIFT', 'DEPT', 'LINE', 'MACHINE', 'FROM', 'TO', 'MINUTES', 'TYPE', 'PROBLEM', 'ROOT CAUSE', 'ACTION', 'SHIFT IN-CHARGE', 'SPARE SAP CODE', 'SLIP NO'], [12, 7, 13, 16, 26, 8, 8, 10, 20, 50, 50, 50, 28, 16, 10],
+      list.map(function (x) { return [x.date, x.shift, x.dept, x.line, x.m, x.start, x.end, x.min, x.key, x.text, x.cause, x.work, x.by, x.sap, x.slip]; }));
+    if (!list.length) b.append(el('p', { className: 'info', textContent: 'No breakdowns match.' })); else more(b, list, bdItem, 20);
+  });
+}
+
+/* ---------- preventive maintenance ---------- */
+function pmItem(x, inM) { return item(x, inM, pmState(x), [['s', (inM ? '' : x.line + '. ') + 'Due ' + dmy(x.due) + (x.done ? ', done ' + dmy(x.done) : '')], ['s', x.as && 'In the PM sheet: ' + x.as]]); }
+function pmPage(box) {
+  filters(box, 'pm', [['s', 'Show', [['late', 'Overdue'], ['due', 'Coming up'], ['done', 'Completed'], ['nodate', 'No due date'], ['', 'All']], 'late'], ['line', 'Line', lines('pm')], ['q', 'Search', 'text']], function (b, f) {
+    var all = D.pm.filter(function (x) { return hit(x, f, []); }), c = function (k) { return all.filter(function (x) { return pmState(x).k === k; }).length; };
+    b.append(stats([['Overdue', fmt(c('late')), c('late') ? 'red' : ''], ['Coming up', fmt(c('due'))], ['Completed', fmt(c('done')) + ' of ' + fmt(all.length)]]));
+    var list = all.filter(function (x) { return !f.s || pmState(x).k === f.s; }).sort(function (x, y) { return x.due < y.due ? -1 : x.due > y.due ? 1 : 0; });
+    excel(b, 'Preventive maintenance', ['DUE DATE', 'LINE', 'MACHINE', 'NAME IN PM SHEET', 'STATUS', 'COMPLETED'], [12, 18, 30, 34, 22, 13], list.filter(function (x) { return x.due; }).map(function (x) { return [x.due, x.line, x.m, x.as || x.m, pmState(x).t, x.done ? dmy(x.done) : '']; }));
+    if (!list.length) b.append(el('p', { className: 'info', textContent: 'Nothing here.' })); else more(b, list, pmItem, 30);
+  });
+}
+
+/* ---------- observations ---------- */
+function obsItem(x, inM) {
+  return item(x, inM, x.ok ? { t: 'Closed', c: 'ok' } : { t: 'Pending ' + days(gap(x.date, D.today)), c: gap(x.date, D.today) > 30 ? 'bad' : 'mid' }, [
+    ['s', inM ? '' : x.line + ', ' + dmy(x.date)], ['', x.text], ['s', x.plan && 'Plan: ' + x.plan], ['s', x.work && 'Done: ' + x.work + (x.done ? ' (' + dmy(x.done) + ')' : '')]], [['Before photo', x.before], ['After photo', x.after]]);
+}
+function obsPage(box) {
+  filters(box, 'obs', [['s', 'Show', [['p', 'Pending, oldest first'], ['c', 'Closed, newest first'], ['', 'All, newest first']], 'p'], ['line', 'Line', lines('obs')], ['q', 'Search', 'text']], function (b, f) {
+    var all = D.obs.filter(function (x) { return hit(x, f, [x.text, x.plan, x.work]); }), p = all.filter(function (x) { return !x.ok; });
+    b.append(el('p', { className: 'info', textContent: 'Observations from ' + dmy(D.obsFrom) + ' onwards.' }), stats([['Pending', fmt(p.length)], ['Pending over 30 days', fmt(p.filter(function (x) { return gap(x.date, D.today) > 30; }).length)], ['Closed', fmt(all.length - p.length) + ' of ' + fmt(all.length)]]));
+    var list = newest(all.filter(function (x) { return !f.s || (f.s === 'p') === !x.ok; })); if (f.s === 'p') list.reverse();
+    excel(b, 'Observations', ['DATE', 'LINE', 'MACHINE', 'OBSERVATION', 'WORK PLAN', 'WORK DONE', 'STATUS', 'CLOSED ON'], [12, 18, 28, 55, 45, 45, 12, 13], list.map(function (x) { return [x.date, x.line, x.m, x.text, x.plan, x.work, x.ok ? 'CLOSED' : 'PENDING', x.done ? dmy(x.done) : '']; }));
+    if (!list.length) b.append(el('p', { className: 'info', textContent: 'Nothing here.' })); else more(b, list, obsItem, 20);
+  });
+}
+
+/* ---------- shift inspection ---------- */
+function inspItem(x, inM) {
+  return item(x, inM, x.bad.length ? { t: 'Not OK', c: 'bad' } : x.status === 'STOPPED' ? { t: 'Stopped', c: 'mid' } : x.status ? { t: 'Running', c: 'ok' } : null, [
+    ['s', (inM ? '' : x.line + ', ' + dmy(x.date) + ', ') + x.time + ', Shift ' + x.shift + (x.by ? ', ' + x.by : '')], ['', x.bad.join(', ')], ['', said(x.note) && x.note],
+    ['s', [x.oil && 'Oil level ' + x.oil, x.ct && 'CT ' + x.ct].filter(Boolean).join(', ')], ['s', x.temps.length && 'Temp °C: ' + x.temps.map(function (t) { return t[0] + ' ' + t[1]; }).join(', ')]], [['View photo', x.photo]]);
+}
+function inspPage(box) {
+  filters(box, 'insp', [['s', 'Show', [['last', 'Last check of each machine'], ['r', 'Checks with remarks'], ['stop', 'Stopped machines'], ['', 'All checks']], 'last'], ['line', 'Line', lines('insp')], ['q', 'Search', 'text']], function (b, f) {
+    var all = D.insp.filter(function (x) { return hit(x, f, [x.note, x.by, x.bad.join(' ')]); }), last = lastPer(all);
+    var list = newest(f.s === 'last' ? last : f.s === 'r' ? all.filter(inspBad) : f.s === 'stop' ? last.filter(function (x) { return x.status === 'STOPPED'; }) : all);
+    b.append(stats([['Machines checked', fmt(last.length)], ['Stopped at last check', fmt(last.filter(function (x) { return x.status === 'STOPPED'; }).length)], ['Checks today', fmt(all.filter(function (x) { return x.date === D.today; }).length)]]));
+    excel(b, 'Shift inspection', ['DATE', 'TIME', 'SHIFT', 'LINE', 'MACHINE', 'STATUS', 'OIL LEVEL', 'CT', 'TEMPERATURES', 'NOT OK', 'REMARKS', 'INSPECTOR'], [12, 8, 7, 16, 24, 11, 10, 10, 60, 30, 50, 24],
+      list.map(function (x) { return [x.date, x.time, x.shift, x.line, x.m, x.status, x.oil, x.ct, x.temps.map(function (t) { return t.join(' '); }).join(', '), x.bad.join(', '), x.note, x.by]; }));
+    if (!list.length) b.append(el('p', { className: 'info', textContent: 'Nothing here.' })); else more(b, list, inspItem, 25);
+  });
+}
+
+/* ---------- NAS ---------- */
+function nasItem(x, inM) {
+  var over = x.value > D.nasLimit;
+  return item(x, inM, { t: 'NAS ' + x.value, c: over ? 'bad' : 'ok' }, [['s', (inM ? '' : x.line + ', ' + dmy(x.date) + ', ') + 'grade ' + x.grade + (x.type && x.type !== 'Monthly' ? ', ' + x.type : '')], ['', over && x.plan && 'Action plan: ' + x.plan], ['s', x.as && 'In the NAS sheet: ' + x.as]]);
+}
+function nasPage(box) {
+  filters(box, 'nas', [['s', 'Show', [['last', 'Last test of each machine'], ['h', 'All tests above ' + D.nasLimit], ['', 'All tests']], 'last'], ['line', 'Line', lines('nas')], ['q', 'Search', 'text']], function (b, f) {
+    var all = D.nas.filter(function (x) { return hit(x, f, [x.plan]); }), last = lastPer(all), hi = function (x) { return x.value > D.nasLimit; };
+    var list = f.s === 'last' ? last.sort(function (x, y) { return y.value - x.value; }) : newest(f.s === 'h' ? all.filter(hi) : all);
+    b.append(el('p', { className: 'info', textContent: 'Allowed value: ' + D.nasLimit + ' or below.' }), stats([['Machines tested', fmt(last.length)], ['Above limit at last test', fmt(last.filter(hi).length), last.filter(hi).length ? 'red' : '']]));
+    excel(b, 'NAS values', ['TEST DATE', 'LINE', 'MACHINE', 'GRADE', 'NAS VALUE', 'ACTION PLAN'], [12, 18, 32, 10, 11, 45], list.map(function (x) { return [x.date, x.line, x.m, x.grade, x.value, x.plan]; }));
+    if (!list.length) b.append(el('p', { className: 'info', textContent: 'Nothing here.' })); else more(b, list, nasItem, 30);
+  });
+}
+
+/* ---------- spare life ---------- */
+function spareSort(a) { return a.slice().sort(function (x, y) { return !x.off !== !y.off ? (x.off ? 1 : -1) : x.fit < y.fit ? 1 : -1; }); }
+function spareItem(x, inM) {
+  return item(x, inM, spareState(x), [['', inM ? '' : x.what], ['s', (inM ? '' : x.line + '. ') + 'Fitted ' + dmy(x.fit) + (x.off ? ', removed ' + dmy(x.off) : '')], ['', x.why && 'Reason of change: ' + x.why], ['s', x.note],
+    ['s', x.parts.map(function (p) { return p[0] + ': ' + p[1]; }).join(', ')]], [['View photo', x.photo]]);
+}
+function sparePage(box) {
+  filters(box, 'spare', [['s', 'Show', [['u', 'In use'], ['r', 'Removed'], ['', 'All']], 'u'], ['line', 'Line', lines('spare')], ['q', 'Search', 'text']], function (b, f) {
+    var all = D.spare.filter(function (x) { return hit(x, f, [x.what, x.why, x.note]); }), off = all.filter(function (x) { return x.off && x.off >= x.fit; });
+    b.append(stats([['In use', fmt(all.filter(function (x) { return !x.off; }).length)], ['Removed', fmt(all.filter(function (x) { return x.off; }).length)],
+      ['Average life', off.length ? days(Math.round(off.reduce(function (s, x) { return s + gap(x.fit, x.off); }, 0) / off.length)) : '–']]));
+    var list = spareSort(all.filter(function (x) { return !f.s || (f.s === 'u') === !x.off; }));
+    if (f.s === 'u') list.reverse();
+    excel(b, 'Spare life', ['FITTED', 'LINE', 'MACHINE', 'SPARE', 'REMOVED', 'STATUS', 'REASON', 'PARTS'], [12, 16, 20, 26, 13, 26, 50, 70], list.map(function (x) { return [x.fit, x.line, x.m, x.what, x.off ? dmy(x.off) : '', spareState(x).t, x.why, x.parts.map(function (p) { return p.join(': '); }).join(', ')]; }));
+    if (!list.length) b.append(el('p', { className: 'info', textContent: 'Nothing here.' })); else more(b, list, spareItem, 25);
+  });
+}
+
+/* ---------- Excel file ---------- */
+function xlsx(sheets) {
+  var X = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', NS = 'http://schemas.openxmlformats.org/';
+  var esc = function (v) {
+    return String(v).replace(/[\x00-\x08\x0b\x0c\x0e-\x1f]/g, '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+  };
+  var cell = function (v, c, r, head) {
+    var at = ' r="' + String.fromCharCode(65 + c) + r + '"';
+    if (!head && c === 0) return '<c' + at + ' s="2"><v>' + (Date.parse(v + 'T00:00:00Z') / 86400000 + 25569) + '</v></c>';
+    if (typeof v === 'number') return '<c' + at + ' s="3"><v>' + v + '</v></c>';
+    return '<c' + at + (head ? ' s="1"' : '') + ' t="inlineStr"><is><t>' + esc(v) + '</t></is></c>';
+  };
+  var line = function (r, n, head) { return '<row r="' + n + '">' + r.map(function (v, c) { return cell(v, c, n, head); }).join('') + '</row>'; };
+  var each = function (f) { return sheets.map(function (s, i) { return f(s, i + 1); }).join(''); };
+  var REL = NS + 'officeDocument/2006/relationships', MAIN = NS + 'spreadsheetml/2006/main', CT = 'application/vnd.openxmlformats-officedocument.spreadsheetml.';
+  var files = [
+    ['[Content_Types].xml', X + '<Types xmlns="' + NS + 'package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="' + CT + 'sheet.main+xml"/><Override PartName="/xl/styles.xml" ContentType="' + CT + 'styles+xml"/>' +
+      each(function (s, i) { return '<Override PartName="/xl/worksheets/sheet' + i + '.xml" ContentType="' + CT + 'worksheet+xml"/>'; }) + '</Types>'],
+    ['_rels/.rels', X + '<Relationships xmlns="' + NS + 'package/2006/relationships"><Relationship Id="rId1" Type="' + REL + '/officeDocument" Target="xl/workbook.xml"/></Relationships>'],
+    ['xl/workbook.xml', X + '<workbook xmlns="' + MAIN + '" xmlns:r="' + REL + '"><sheets>' +
+      each(function (s, i) { return '<sheet name="' + esc(s.name) + '" sheetId="' + i + '" r:id="rId' + i + '"/>'; }) + '</sheets></workbook>'],
+    ['xl/_rels/workbook.xml.rels', X + '<Relationships xmlns="' + NS + 'package/2006/relationships">' +
+      each(function (s, i) { return '<Relationship Id="rId' + i + '" Type="' + REL + '/worksheet" Target="worksheets/sheet' + i + '.xml"/>'; }) +
+      '<Relationship Id="rId99" Type="' + REL + '/styles" Target="styles.xml"/></Relationships>'],
+    ['xl/styles.xml', X + '<styleSheet xmlns="' + MAIN + '"><numFmts count="1"><numFmt numFmtId="164" formatCode="dd\\-mm\\-yyyy"/></numFmts><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="3"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill><fill><patternFill patternType="solid"><fgColor rgb="FFFFFF00"/></patternFill></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="4"><xf/><xf fontId="1" fillId="2" applyFont="1" applyFill="1"/><xf numFmtId="164" applyNumberFormat="1"/><xf numFmtId="3" applyNumberFormat="1"/></cellXfs></styleSheet>']
+  ];
+  sheets.forEach(function (s, i) {
+    files.push(['xl/worksheets/sheet' + (i + 1) + '.xml', X + '<worksheet xmlns="' + MAIN + '"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>' +
+      s.width.map(function (w, c) { return '<col min="' + (c + 1) + '" max="' + (c + 1) + '" width="' + w + '" customWidth="1"/>'; }).join('') + '</cols><sheetData>' +
+      line(s.head, 1, true) + s.rows.map(function (r, n) { return line(r, n + 2); }).join('') + '</sheetData><autoFilter ref="A1:' +
+      String.fromCharCode(64 + s.head.length) + (s.rows.length + 1) + '"/></worksheet>']);
+  });
+  return new Blob(zip(files), { type: CT + 'sheet' });
+}
+/* Packs the parts as an uncompressed zip, which is what an .xlsx file is. */
+function zip(files) {
+  var enc = new TextEncoder(), out = [], dir = [], at = 0, size = 0, T = [];
+  for (var n = 0; n < 256; n++) { var c = n; for (var k = 0; k < 8; k++) c = c & 1 ? 0xEDB88320 ^ c >>> 1 : c >>> 1; T[n] = c; }
+  var rec = function (parts) {
+    var b = [];
+    parts.forEach(function (p) { for (var i = 0; i < p[1]; i++) b.push(p[0] >>> 8 * i & 255); });
+    return new Uint8Array(b);
+  };
+  files.forEach(function (f) {
+    var name = enc.encode(f[0]), body = enc.encode(f[1]), crc = -1;
+    for (var i = 0; i < body.length; i++) crc = T[(crc ^ body[i]) & 255] ^ crc >>> 8;
+    crc = ~crc;
+    var info = [[20, 2], [2048, 2], [0, 2], [0, 2], [33, 2], [crc, 4], [body.length, 4], [body.length, 4], [name.length, 2], [0, 2]];
+    var h = rec([[0x04034b50, 4]].concat(info)), d = rec([[0x02014b50, 4], [20, 2]].concat(info, [[0, 2], [0, 2], [0, 2], [0, 4], [at, 4]]));
+    out.push(h, name, body); dir.push(d, name);
+    at += h.length + name.length + body.length; size += d.length + name.length;
+  });
+  return out.concat(dir, rec([[0x06054b50, 4], [0, 4], [files.length, 2], [files.length, 2], [size, 4], [at, 4], [0, 2]]));
+}
+
+/* ---------- bar code (QR) ---------- */
+$('qr').onclick = function () {
+  var n = ++picNo;
+  $('picBox').replaceChildren(el('p', { textContent: 'Making the bar code…' })); $('pic').showModal();
+  $('picBox').replaceChildren(el('p', { textContent: 'Scan with the phone camera, then tap Install.', style: 'margin:0 0 8px' }), el('img', { src: qrImage(location.origin + location.pathname), alt: 'Bar code that opens this app' }));
+};
+/* QR version 6, correction level L, mask 0: up to 134 characters. */
+function qrImage(text) {
+  var N = 41, D8 = 136, E = 18, b = new TextEncoder().encode(text), bits = [], g = [], fix = [], i, j, k;
+  if (b.length > 134) throw new Error('Link too long');
+  var put = function (v, n) { while (n--) bits.push(v >> n & 1); };
+  put(4, 4); put(b.length, 8); b.forEach(function (x) { put(x, 8); }); put(0, 4);
+  var data = [];
+  for (i = 0; i < bits.length; i += 8) data.push(parseInt(bits.slice(i, i + 8).join(''), 2));
+  for (i = 0; data.length < D8; i++) data.push(i % 2 ? 17 : 236);
+  var mul = function (x, y) { var r = 0; for (var z = 7; z >= 0; z--) { r = r << 1 ^ (r >> 7) * 285; if (y >> z & 1) r ^= x; } return r; };
+  var gen = [1], root = 1;
+  for (i = 0; i < E; i++) { gen = gen.concat(0).map(function (v, q) { return v ^ (q ? mul(gen[q - 1], root) : 0); }); root = mul(root, 2); }
+  var blocks = [data.slice(0, 68), data.slice(68)], ecc = blocks.map(function (d) {
+    var r = d.concat(Array(E).fill(0));
+    for (var a = 0; a < d.length; a++) { var f = r[a]; for (var q = 0; q <= E; q++) r[a + q] ^= mul(gen[q], f); }
+    return r.slice(d.length);
+  }), all = [];
+  for (i = 0; i < 68; i++) all.push(blocks[0][i], blocks[1][i]);
+  for (i = 0; i < E; i++) all.push(ecc[0][i], ecc[1][i]);
+  for (i = 0; i < N; i++) { g.push(Array(N).fill(0)); fix.push(Array(N).fill(0)); }
+  var set = function (y, x, v) { if (y >= 0 && x >= 0 && y < N && x < N) { g[y][x] = v ? 1 : 0; fix[y][x] = 1; } };
+  for (i = 0; i < N; i++) { set(6, i, i % 2 === 0); set(i, 6, i % 2 === 0); }
+  [[3, 3, 4], [3, N - 4, 4], [N - 4, 3, 4], [34, 34, 2]].forEach(function (c) {
+    for (var y = -c[2]; y <= c[2]; y++) for (var x = -c[2]; x <= c[2]; x++) { var d = Math.max(Math.abs(x), Math.abs(y)); set(c[0] + y, c[1] + x, c[2] === 4 ? d !== 2 && d !== 4 : d !== 1); }
+  });
+  var F = 0x77c4;
+  for (i = 0; i < 15; i++) {
+    k = F >> i & 1;
+    if (i < 6) set(i, 8, k); else if (i < 8) set(i + 1, 8, k); else set(N - 15 + i, 8, k);
+    if (i < 8) set(8, N - 1 - i, k); else set(8, i === 8 ? 7 : 14 - i, k);
+  }
+  set(N - 8, 8, 1);
+  var at = 0, up = true;
+  for (j = N - 1; j > 0; j -= 2) {
+    if (j === 6) j = 5;
+    for (i = 0; i < N; i++) for (k = 0; k < 2; k++) {
+      var y = up ? N - 1 - i : i, x = j - k;
+      if (!fix[y][x]) { g[y][x] = (at < all.length * 8 ? all[at >> 3] >> 7 - at % 8 & 1 : 0) ^ ((x + y) % 2 === 0 ? 1 : 0); at++; }
+    }
+    up = !up;
+  }
+  var S = 8, c = el('canvas', { width: (N + 8) * S, height: (N + 8) * S }), t = c.getContext('2d');
+  t.fillStyle = '#fff'; t.fillRect(0, 0, c.width, c.height); t.fillStyle = '#000';
+  g.forEach(function (r, y) { r.forEach(function (v, x) { if (v) t.fillRect((x + 4) * S, (y + 4) * S, S, S); }); });
+  return c.toDataURL('image/png');
+}
+
+/* Install button: shown only where the phone allows it and the app is not installed yet. */
+var installAsk = null;
+window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault(); installAsk = e; $('install').hidden = false; });
+window.addEventListener('appinstalled', function () { $('install').hidden = true; });
+$('install').onclick = function () { if (installAsk) { installAsk.prompt(); installAsk = null; $('install').hidden = true; } };
+
+if (token) { D = savedData(); if (D) { $('app').hidden = false; show(); } load(90); } else askSignIn('');
+</script>
+</body>
+</html>
