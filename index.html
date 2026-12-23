@@ -59,6 +59,15 @@ h3{font-size:16px;margin:20px 0 8px}
 .acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}.acts button{font-size:14px;color:var(--link)}
 .bars{display:grid;gap:4px}.bar{display:grid;grid-template-columns:minmax(90px,34%) 1fr 84px;gap:8px;align-items:center;border:0;background:none;padding:2px 0;min-height:36px;text-align:left;font-size:14px;width:100%}
 .bar i{display:block;height:16px;background:var(--bar);border-radius:0 4px 4px 0;min-width:2px}.bar span:last-child{text-align:right;font-variant-numeric:tabular-nums}
+.bar{grid-template-columns:minmax(84px,32%) 1fr 92px;color:var(--ink)}.bar span:first-child{overflow-wrap:anywhere;line-height:1.2}.tr{position:relative;display:block;height:18px}.fill{display:flex;gap:2px;height:100%}.bar .fill i{height:100%;min-width:0;border-radius:0}.bar .fill i:last-child{border-radius:0 4px 4px 0}.tr u{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--ink)}
+.plot{position:relative;height:150px;margin:18px 0 26px 30px}.gl{position:absolute;left:0;right:0;border-top:1px solid #e4eae8}.gl span{position:absolute;right:100%;transform:translateY(-50%);margin-right:6px;font-size:12px;color:var(--mute);white-space:nowrap}.lim{position:absolute;left:0;right:0;border-top:2px dashed var(--ink);z-index:1}
+.cols{position:absolute;inset:0;display:flex;gap:2px}.col{flex:1 1 0;min-width:0;min-height:0;height:100%;padding:0;border:0;border-radius:0;background:none;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;position:relative}
+.st{position:relative;width:100%;max-width:30px;display:flex;flex-direction:column;gap:2px}.st i{display:block;min-height:0}.st i:first-child{border-radius:4px 4px 0 0}.st b{position:absolute;bottom:100%;left:50%;transform:translateX(-50%);font-size:12px;white-space:nowrap;color:var(--ink)}
+.col small{position:absolute;top:100%;margin-top:4px;font-size:12px;color:var(--mute);white-space:nowrap}.dim .st,.dim .tr{opacity:.35}
+.lg{display:flex;flex-wrap:wrap;gap:4px 14px;font-size:14px;color:var(--mute)}.lg i{display:inline-block;width:12px;height:12px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.chart{margin-bottom:12px}.chart h3{margin:0 0 8px}.chips{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}.chips button{background:var(--c,#1b64be);border:0;color:#fff;font-size:14px;border-radius:22px}
+.sec{padding:0;overflow:hidden;cursor:pointer}.sec .band{display:flex;justify-content:space-between;width:100%;border:0;border-radius:0;background:var(--c);color:#fff;font-weight:600;font-size:17px;text-align:left}.sec .in{padding:12px 14px 14px}.sec p{margin:4px 0 0;font-size:15px;color:var(--mute)}.sec .plot{height:110px}.sec h4{margin:12px 0 4px;font-size:14px;font-weight:600}
+.meter{display:flex;gap:2px;height:16px;margin:10px 0 8px}.meter i{display:block}.meter i:first-child{border-radius:4px 0 0 4px}.meter i:last-child{border-radius:0 4px 4px 0}.meter i:only-child{border-radius:4px}
 .seg{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}.seg button{font-size:14px;padding:6px 12px}.seg button[aria-pressed=true]{background:var(--brand);border-color:var(--brand);color:#fff}
 .box{max-width:380px;margin:32px auto;padding:0 14px}.box h2,#pwForm h2{margin:0 0 14px;font-size:20px}.f{margin-bottom:14px}.box .main{width:100%}.show{display:flex;gap:8px;align-items:center;font-size:15px;color:var(--ink)}.show input{width:20px;min-height:20px;margin:0}
 .err{color:var(--red);font-size:15px;margin-top:8px}
@@ -176,13 +185,81 @@ function spareState(s) {
 }
 function inspBad(x) { return x.bad.length || said(x.note); }
 
+/* ---------- charts ---------- */
+var C = { MECHANICAL: '#257de0', ELECTRICAL: '#f47230', UTILITY: '#00b894', ok: '#257de0', bad: '#dc3c3d', wait: '#fbb315', done: '#00b894' };
+var DEPT = [['MECHANICAL', 'Mechanical'], ['ELECTRICAL', 'Electrical'], ['UTILITY', 'Utility']];
+var MON = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+function dm(iso) { return +iso.slice(8) + ' ' + MON[iso.slice(5, 7) - 1]; }
+function legend(a) { return el('div', { className: 'lg' }, a.map(function (x) { return el('span', {}, [el('i', { style: 'background:' + x[1] }), x[0]]); })); }
+function byDept(l) { return DEPT.map(function (d) { return [sum(l.filter(function (x) { return x.dept === d[0]; })) / 60, C[d[0]]]; }); }
+function deptLegend(l) { return legend(DEPT.filter(function (d) { return l.some(function (x) { return x.dept === d[0]; }); }).map(function (d) { return [d[1], C[d[0]]]; })); }
+/* Columns. Each item: { label, tip, parts: [[value, colour]], tap, on }. o: { unit, limit } */
+function cols(items, o) {
+  o = o || {};
+  var tot = function (x) { return x.parts.reduce(function (s, p) { return s + p[0]; }, 0); }, max = Math.max.apply(null, items.map(tot).concat(o.limit || 0)) || 1;
+  var pow = Math.pow(10, Math.floor(Math.log10(max / 2))), step = [1, 2, 5, 10].map(function (k) { return k * pow; }).filter(function (s) { return max / s <= 3; })[0] || max;
+  if (o.whole) step = Math.max(1, Math.round(step));
+  var top = Math.ceil(max / step - 1e-9) * step, plot = el('div', { className: 'plot' }), every = Math.ceil(items.length / (items[0].label.length > 3 ? 5 : 7)), sel = items.some(function (x) { return x.on; });
+  for (var g = 0; g <= top + 1e-9; g += step) plot.append(el('div', { className: 'gl', style: 'bottom:' + 100 * g / top + '%' }, [el('span', { textContent: fmt(g, 1) + (g && g + step > top + 1e-9 && o.unit ? ' ' + o.unit : '') })]));
+  if (o.limit) plot.append(el('div', { className: 'lim', style: 'bottom:' + 100 * o.limit / top + '%' }));
+  var row = el('div', { className: 'cols' });
+  items.forEach(function (x, i) {
+    var v = tot(x), b = el(x.tap ? 'button' : 'div', { className: 'col' + (sel && !x.on ? ' dim' : ''), title: x.tip || '', 'aria-label': x.tip || x.label });
+    var st = el('div', { className: 'st', style: 'height:' + 100 * v / top + '%' }, x.parts.filter(function (p) { return p[0]; }).reverse().map(function (p) { return el('i', { style: 'flex:' + p[0] + ' 0 0;background:' + p[1] }); }));
+    if (v && (items.length <= 9 || x.on)) st.append(el('b', { textContent: fmt(v, v < 10 && !o.whole ? 1 : 0) }));
+    b.append(st, el('small', { textContent: (items.length - 1 - i) % every === 0 ? x.label : '' }));
+    if (x.tap) b.onclick = function (e) { e.stopPropagation(); x.tap(); };
+    row.append(b);
+  });
+  plot.append(row); return plot;
+}
+/* Bars. Each row: { name, parts, text, tap, on } */
+function hbars(rows, o) {
+  o = o || {};
+  var tot = function (x) { return x.parts.reduce(function (s, p) { return s + p[0]; }, 0); }, max = Math.max.apply(null, rows.map(tot).concat(o.limit || 0)) || 1, sel = rows.some(function (x) { return x.on; });
+  return el('div', { className: 'bars' }, rows.map(function (x) {
+    var tr = el('span', { className: 'tr' }, [el('span', { className: 'fill', style: 'width:' + Math.max(1, 100 * tot(x) / max) + '%' }, x.parts.filter(function (p) { return p[0]; }).map(function (p) { return el('i', { style: 'flex:' + p[0] + ' 0 0;background:' + p[1] }); }))]);
+    if (o.limit) tr.append(el('u', { style: 'left:' + 100 * o.limit / max + '%' }));
+    var b = el(x.tap ? 'button' : 'div', { className: 'bar' + (sel && !x.on ? ' dim' : '') }, [el('span', { textContent: x.name }), tr, el('span', { textContent: x.text })]);
+    if (x.tap) b.onclick = function (e) { e.stopPropagation(); x.tap(); };
+    return b;
+  }));
+}
+function chart(title, kids) { return el('div', { className: 'card chart' }, [el('h3', { textContent: title })].concat(kids.filter(Boolean))); }
+function redraw() { var y = scrollY; show(); scrollTo(0, y); }
+function lastDays(n) { var a = []; for (var i = n - 1; i >= 0; i--) a.push(plus(D.today, -i)); return a; }
+/* Days up to a month, weeks up to 90 days, months for a year. */
+function buckets(n) {
+  if (n <= 30) return lastDays(n).map(function (d) { return { a: d, b: d, label: dm(d) }; });
+  var out = [], i;
+  if (n <= 90) { for (i = 12; i >= 0; i--) { var e = plus(D.today, -7 * i); out.push({ a: plus(e, -6), b: e, label: dm(plus(e, -6)) }); } return out; }
+  var y = +D.today.slice(0, 4), m = +D.today.slice(5, 7);
+  for (i = 11; i >= 0; i--) { var k = y * 12 + m - 1 - i, s = Math.floor(k / 12) + '-' + ('0' + (k % 12 + 1)).slice(-2); out.push({ a: s + '-01', b: s + '-31', label: MON[k % 12] }); }
+  return out;
+}
+function span(r) { return r[0] === r[1] ? dmy(r[0]) : r[0].slice(8) === '01' && r[1].slice(8) === '31' ? MON[r[0].slice(5, 7) - 1] + ' ' + r[0].slice(0, 4) : dm(r[0]) + ' to ' + dm(r[1]); }
+function trend(list, n, r, tap) {
+  return cols(buckets(n).map(function (k) {
+    var l = list.filter(function (x) { return x.date >= k.a && x.date <= k.b; });
+    return { label: k.label, tip: span([k.a, k.b]) + ': ' + hrs(sum(l)) + ', ' + l.length + ' breakdowns', parts: byDept(l), on: r && r[0] === k.a, tap: l.length && function () { tap([k.a, k.b]); } };
+  }), { unit: 'h' });
+}
+function openBd(set) { F.bd = Object.assign({ d: '7', dept: '', line: '', q: '', m: '', key: '', shift: '', r: null }, set); go('bd'); }
+/* What is selected now. Tap one to remove it. */
+function chips(a) {
+  a = a.filter(function (x) { return x[0]; });
+  return a.length && el('div', { className: 'chips' }, a.map(function (x) { var b = el('button', { textContent: x[0] + '  ✕', 'aria-label': 'Remove ' + x[0] }); b.onclick = function () { x[1](); redraw(); }; return b; }));
+}
+
 /* ---------- pages ---------- */
 var PAGES = {
   bd: { title: 'Breakdowns', draw: bdPage }, pm: { title: 'Preventive maintenance', draw: pmPage }, obs: { title: 'Observations', draw: obsPage },
   insp: { title: 'Shift inspection', draw: inspPage }, nas: { title: 'NAS values', draw: nasPage }, spare: { title: 'Spare life', draw: sparePage }, m: { title: 'Machine', draw: machinePage }
 };
 var route = '';
-function go(h) { route = h; show(); scrollTo(0, 0); }
+/* The phone's back button goes to the page before. */
+function go(h) { route = h; try { history.pushState({ r: h }, ''); } catch (x) {} show(); scrollTo(0, 0); }
+window.addEventListener('popstate', function (e) { if ($('pic').open) $('pic').close(); if (!token) return; route = e.state && e.state.r || ''; show(); scrollTo(0, 0); });
 function show() {
   if (!D) return;
   var h = decodeURIComponent(route), key = h.split('/')[0], p = key === 'pm' && !D.showPm ? null : PAGES[key], box = $('app');
@@ -204,24 +281,48 @@ function home(box) {
   var nas = lastPer(D.nas), high = nas.filter(function (x) { return x.value > D.nasLimit; });
   var used = D.spare.filter(function (s) { return !s.off; }), changed = D.spare.filter(function (s) { return s.off >= s.fit && s.off >= plus(t, -30); });
   box.append(el('p', { className: 'info', textContent: 'Updated ' + dmy(D.at.slice(0, 10)) + ', ' + D.at.slice(11) }), finder(''));
-  var tile = function (h, title, big, small, lines, red) {
-    var b = el('button', { className: 'card tile' }, [el('h2', { textContent: title }), el('div', { className: 'big' + (red ? ' red' : '') }, [big + ' ', el('small', { textContent: small })])]);
-    lines.filter(Boolean).forEach(function (l) { b.append(el('p', { textContent: l })); });
-    b.onclick = function () { go(h); }; return b;
+  var tile = function (h, title, color, big, small, lines, red, kids) {
+    var band = el('button', { className: 'band' }, [el('span', { textContent: title }), '›']);
+    var s = el('section', { className: 'card sec' }, [band, el('div', { className: 'in' }, [el('div', { className: 'big' + (red ? ' red' : '') }, [big + ' ', el('small', { textContent: small })])]
+      .concat(lines.filter(Boolean).map(function (l) { return el('p', { textContent: l }); }), (kids || []).filter(Boolean)))]);
+    s.style.setProperty('--c', color); s.onclick = function () { F[h] = {}; go(h); }; return s;
   };
+  var d14 = lastDays(14), bd14 = in_(d14[0], t), sub = function (x) { return el('h4', { textContent: x }); };
+  var perLine = {}; open.forEach(function (o) { perLine[o.line] = (perLine[o.line] || 0) + 1; });
+  var meter = function (a) { return el('div', { className: 'meter' }, a.filter(function (x) { return x[0]; }).map(function (x) { return el('i', { style: 'flex:' + x[0] + ' 0 0;background:' + x[1] }); })); };
+  var stop = last.filter(function (x) { return x.status === 'STOPPED'; }).length;
   box.append(el('div', { className: 'tiles' }, [
-    tile('bd', 'Breakdowns', hrs(sum(wk)), 'in the last 7 full days', [fmt(wk.length) + ' breakdowns. Previous 7 days: ' + hrs(sum(pw)) + ', ' + fmt(pw.length) + '.',
-      top && 'Most time: ' + top.name + ', ' + hrs(top.min), 'Today so far: ' + fmt(now.length) + ', ' + hrs(sum(now))]),
-    D.showPm && tile('pm', 'Preventive maintenance', fmt(n('late')), 'overdue', [soon + ' due in the next 7 days', n('done') + ' of ' + D.pm.length + ' in the plan completed'], n('late')),
-    tile('obs', 'Observations', fmt(open.length), 'pending', [old && 'Oldest: ' + days(gap(old, t)), fmt(D.obs.length - open.length) + ' of ' + fmt(D.obs.length) + ' closed']),
-    tile('insp', 'Shift inspection', fmt(today.length), 'checks today', [last.filter(function (x) { return x.status === 'STOPPED'; }).length + ' of ' + last.length + ' machines stopped at last check', rem.length + ' checks with remarks since yesterday']),
-    tile('nas', 'NAS values', fmt(high.length), 'above ' + D.nasLimit + ' at last test', ['Of ' + nas.length + ' machines tested'], high.length),
-    tile('spare', 'Spare life', fmt(changed.length), 'removed in the last 30 days', [used.length + ' spares in use'])
+    tile('bd', 'Breakdowns', '#1b64be', hrs(sum(wk)), 'in the last 7 full days', [fmt(wk.length) + ' breakdowns. Previous 7 days: ' + hrs(sum(pw)) + ', ' + fmt(pw.length) + '.',
+      top && 'Most time: ' + top.name + ', ' + hrs(top.min), 'Today so far: ' + fmt(now.length) + ', ' + hrs(sum(now))], 0,
+      [sub('Hours lost per day, last 14 days'), deptLegend(bd14), cols(d14.map(function (d) { var l = in_(d, d); return { label: dm(d), tip: dmy(d) + ': ' + hrs(sum(l)) + ', ' + l.length + ' breakdowns', parts: byDept(l), tap: l.length && function () { openBd({ d: '30', r: [d, d] }); } }; }), { unit: 'h' })]),
+    D.showPm && tile('pm', 'Preventive maintenance', '#7a3b00', fmt(n('late')), 'overdue', [soon + ' due in the next 7 days', n('done') + ' of ' + D.pm.length + ' in the plan completed'], n('late')),
+    tile('obs', 'Observations', '#a34a10', fmt(open.length), 'pending', [old && 'Oldest: ' + days(gap(old, t))], 0,
+      [meter([[D.obs.length - open.length, C.done], [open.length, C.wait]]), legend([['Closed ' + fmt(D.obs.length - open.length), C.done], ['Pending ' + fmt(open.length), C.wait]]), open.length && sub('Pending by line'),
+        hbars(Object.keys(perLine).sort(function (a, b) { return perLine[b] - perLine[a]; }).map(function (l) { return { name: l, parts: [[perLine[l], C.wait]], text: fmt(perLine[l]), tap: function () { F.obs = { line: l }; go('obs'); } }; }))]),
+    tile('insp', 'Shift inspection', '#00705c', fmt(today.length), 'checks today', [rem.length + ' checks with remarks since yesterday'], 0,
+      [meter([[last.length - stop, C.done], [stop, C.wait]]), legend([['Running ' + (last.length - stop), C.done], ['Stopped at last check ' + stop, C.wait]]), sub('Checks per day, last 14 days'), inspCols(D.insp, d14, '', function (d) { F.insp = { s: '', day: d }; go('insp'); })]),
+    tile('nas', 'NAS values', '#5a3fd0', fmt(high.length), 'above ' + D.nasLimit + ' at last test', ['Of ' + nas.length + ' machines tested'], high.length,
+      [sub('Highest at last test'), nasBars(nas, 7), nasLegend()]),
+    tile('spare', 'Spare life', '#8c2a63', fmt(changed.length), 'removed in the last 30 days', [used.length + ' spares in use'], 0,
+      [sub('Removed per month'), spareCols(D.spare, 6, '', function (m) { F.spare = { s: 'r', mon: m }; go('spare'); })])
   ].filter(Boolean)));
   var ch = el('button', { textContent: 'Change password' }), out = el('button', { textContent: 'Sign out' });
   ch.onclick = function () { $('pwForm').reset(); ['p0', 'p1', 'p2'].forEach(function (i) { $(i).type = 'password'; }); $('pMsg').textContent = ''; $('pwBox').showModal(); };
   out.onclick = function () { askSignIn(''); };
   box.append(el('div', { className: 'acts', style: 'margin-top:20px' }, [ch, out]));
+}
+
+function months(n) { var y = +D.today.slice(0, 4) * 12 + +D.today.slice(5, 7) - 1, a = []; for (var i = n - 1; i >= 0; i--) a.push(Math.floor((y - i) / 12) + '-' + ('0' + ((y - i) % 12 + 1)).slice(-2)); return a; }
+function mname(m) { return MON[m.slice(5) - 1] + ' ' + m.slice(0, 4); }
+function inspCols(list, ds, on, tap) {
+  return cols(ds.map(function (d) { var l = list.filter(function (x) { return x.date === d; }), b = l.filter(inspBad).length; return { label: dm(d), tip: dmy(d) + ': ' + l.length + ' checks, ' + b + ' with remarks', parts: [[l.length - b, C.done], [b, C.wait]], on: on === d, tap: l.length && function () { tap(d); } }; }), { whole: 1 });
+}
+function nasLegend() { return legend([[D.nasLimit + ' or below', C.ok], ['Above ' + D.nasLimit, C.bad]]); }
+function nasBars(last, n) {
+  return hbars(last.slice().sort(function (x, y) { return y.value - x.value; }).slice(0, n).map(function (x) { return { name: x.m, parts: [[x.value, x.value > D.nasLimit ? C.bad : C.ok]], text: 'NAS ' + x.value, tap: function () { go('m/' + encodeURIComponent(x.line + '|' + x.m)); } }; }), { limit: D.nasLimit });
+}
+function spareCols(list, n, on, tap) {
+  return cols(months(n).map(function (m) { var c = list.filter(function (x) { return x.off >= x.fit && x.off.slice(0, 7) === m; }).length; return { label: MON[m.slice(5) - 1], tip: mname(m) + ': ' + c + ' removed', parts: [[c, '#6a4ce2']], on: on === m, tap: c && function () { tap(m); } }; }), { whole: 1 });
 }
 
 /* ---------- machine search ---------- */
@@ -253,6 +354,12 @@ function machinePage(box, key) {
   var of = function (k) { return D[k].filter(function (x) { return x.line + '|' + x.m === key; }); };
   var bd = newest(of('bd')), pm = of('pm'), obs = newest(of('obs')), insp = newest(of('insp')), nas = newest(of('nas')), sp = spareSort(of('spare'));
   box.append(el('p', { className: 'info', textContent: key.split('|')[0] }), stats([['Breakdowns, ' + D.days + ' days', fmt(bd.length)], ['Breakdown time', hrs(sum(bd))], ['Pending observations', fmt(obs.filter(function (o) { return !o.ok; }).length)]]));
+  var mine = function (set) { return Object.assign({ d: '90', line: key.split('|')[0], m: key }, set); };
+  if (bd.length) {
+    box.append(chart('Hours lost per week', [deptLegend(bd), trend(bd.filter(function (x) { return x.date >= buckets(90)[0].a; }), 90, null, function (r) { openBd(mine({ r: r })); })]),
+      chart('Problem types. Tap one for its breakdowns', [hbars(rank(bd, 'key').slice(0, 6).map(function (r) { return { name: r.name, parts: byDept(bd.filter(function (x) { return (x.key || 'NOT ENTERED') === r.id; })), text: hrs(r.min) + ' (' + r.n + ')', tap: function () { openBd(mine({ key: r.id })); } }; }))]));
+  }
+  if (nas.length > 1) box.append(chart('NAS value at each test', [nasLegend(), cols(nas.slice(0, 9).reverse().map(function (x) { return { label: dm(x.date), tip: dmy(x.date) + ': NAS ' + x.value, parts: [[x.value, x.value > D.nasLimit ? C.bad : C.ok]] }; }), { limit: D.nasLimit, whole: 1 })]));
   if (D.showPm) part('Preventive maintenance', pm, pmItem, 5);
   part('Observations', obs.filter(function (o) { return !o.ok; }).concat(obs.filter(function (o) { return o.ok; })), obsItem, 5);
   part('Breakdowns', bd, bdItem, 5); part('Shift inspection', insp, inspItem, 3); part('NAS values', nas, nasItem, 3); part('Spare life', sp, spareItem, 5);
@@ -335,23 +442,33 @@ function bdPage(box) {
   filters(box, 'bd', [['d', 'Period', [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last 1 year']], '7'], ['dept', 'Department', [['', 'All'], ['MECHANICAL', 'Mechanical'], ['ELECTRICAL', 'Electrical'], ['UTILITY', 'Utility']]],
     ['line', 'Line', lines('bd')], ['q', 'Search', 'text']], function (b, f) {
     if (+f.d > D.days) { b.append(el('p', { className: 'info', textContent: 'Loading older breakdowns…' })); load(+f.d); return; }
-    var from = plus(D.today, 1 - f.d), list = newest(D.bd.filter(function (x) { return x.date >= from && (!f.dept || x.dept === f.dept) && hit(x, f, [x.key, x.text, x.cause, x.work, x.sap]); }));
+    var bk = buckets(+f.d), from = bk[0].a;
+    if (f.m && f.m.split('|')[0] !== f.line) f.m = '';
+    if (f.r && !bk.some(function (k) { return k.a === f.r[0] && k.b === f.r[1]; }) && f.r[0] < from) f.r = null;
+    /* Every chart follows the other selections, but keeps its own bars visible. */
+    var pick = function (skip) {
+      return D.bd.filter(function (x) {
+        return x.date >= from && (!f.dept || x.dept === f.dept) && hit(x, f, [x.key, x.text, x.cause, x.work, x.sap]) && (skip === 'r' || !f.r || x.date >= f.r[0] && x.date <= f.r[1]) &&
+          (skip === 'm' || !f.m || x.line + '|' + x.m === f.m) && (skip === 'key' || !f.key || (x.key || 'NOT ENTERED') === f.key) && (skip === 'shift' || !f.shift || x.shift === f.shift);
+      });
+    };
+    var list = newest(pick()), set = function (k, v) { return function () { f[k] = f[k] === v ? '' : v; redraw(); }; };
+    var ch = chips([[f.line, function () { f.line = f.m = ''; }], [f.m && f.m.split('|')[1], function () { f.m = ''; }], [f.key, function () { f.key = ''; }], [f.shift && 'Shift ' + f.shift, function () { f.shift = ''; }], [f.r && span(f.r), function () { f.r = null; }]]);
+    if (ch) b.append(ch);
     b.append(stats([['Breakdowns', fmt(list.length)], ['Total time', hrs(sum(list))], ['Average', list.length ? fmt(sum(list) / list.length) + ' min' : '–']]));
-    if (list.length) {
-      f.by = f.by || 'm';
-      var seg = el('div', { className: 'seg' }), bars = el('div', { className: 'bars' });
-      var draw = function () {
-        [].forEach.call(seg.children, function (s) { s.setAttribute('aria-pressed', s.dataset.k === f.by); });
-        var r = rank(list, f.by).slice(0, 10);
-        bars.replaceChildren.apply(bars, r.map(function (x) {
-          var w = el('i'); w.style.width = Math.max(1, 100 * x.min / (r[0].min || 1)) + '%';
-          var row = el(f.by === 'm' ? 'button' : 'div', { className: 'bar' }, [el('span', { textContent: x.name }), el('span', {}, [w]), el('span', { textContent: hrs(x.min) + ' (' + x.n + ')' })]);
-          if (f.by === 'm') row.onclick = function () { go('m/' + encodeURIComponent(x.id)); };
-          return row;
-        }));
-      };
-      [['m', 'Machine'], ['line', 'Line'], ['key', 'Problem type']].forEach(function (k) { var s = el('button', { textContent: k[1] }); s.dataset.k = k[0]; s.onclick = function () { f.by = k[0]; draw(); }; seg.append(s); });
-      b.append(el('h3', { textContent: 'Most breakdown time: hours (number)' }), el('div', { className: 'card' }, [seg, bars])); draw();
+    var row = function (l, k, on, tap) {
+      return rank(l, k).slice(0, 10).map(function (r) {
+        var mine = l.filter(function (x) { return (k === 'm' ? x.line + '|' + x.m : x[k] || 'NOT ENTERED') === r.id; });
+        return { name: r.name, parts: byDept(mine), text: hrs(r.min) + ' (' + r.n + ')', on: on === r.id, tap: tap(r.id) };
+      });
+    };
+    var tl = pick('r'), wl = pick(f.line ? 'm' : ''), kl = pick('key'), sl = pick('shift');
+    if (tl.length) {
+      b.append(chart('Hours lost', [deptLegend(tl), trend(tl, +f.d, f.r, function (r) { f.r = f.r && f.r[0] === r[0] ? null : r; redraw(); })]));
+      if (wl.length) b.append(chart(f.line ? 'Machines in ' + f.line : 'By line. Tap one to see its machines', [hbars(f.line ? row(wl, 'm', f.m, function (id) { return set('m', id); }) : row(wl, 'line', '', function (id) { return set('line', id); }))]));
+      if (f.m) { var open = el('button', { className: 'main', textContent: 'Open full page of ' + f.m.split('|')[1], style: 'width:100%;margin-bottom:12px' }); open.onclick = function () { go('m/' + encodeURIComponent(f.m)); }; b.append(open); }
+      if (kl.length) b.append(chart('By problem type', [hbars(row(kl, 'key', f.key, function (id) { return set('key', id); }))]));
+      if (sl.length) b.append(chart('By shift', [hbars(['A', 'B', 'C'].map(function (s) { var l = sl.filter(function (x) { return x.shift === s; }); return { name: 'Shift ' + s, parts: byDept(l), text: hrs(sum(l)) + ' (' + l.length + ')', on: f.shift === s, tap: l.length && set('shift', s) }; }))]));
     }
     b.append(el('h3', { textContent: 'Breakdowns, newest first' }));
     excel(b, 'Breakdowns', ['DATE', 'SHIFT', 'DEPT', 'LINE', 'MACHINE', 'FROM', 'TO', 'MINUTES', 'TYPE', 'PROBLEM', 'ROOT CAUSE', 'ACTION', 'SHIFT IN-CHARGE', 'SPARE SAP CODE', 'SLIP NO'], [12, 7, 13, 16, 26, 8, 8, 10, 20, 50, 50, 50, 28, 16, 10],
@@ -381,6 +498,8 @@ function obsPage(box) {
   filters(box, 'obs', [['s', 'Show', [['p', 'Pending, oldest first'], ['c', 'Closed, newest first'], ['', 'All, newest first']], 'p'], ['line', 'Line', lines('obs')], ['q', 'Search', 'text']], function (b, f) {
     var all = D.obs.filter(function (x) { return hit(x, f, [x.text, x.plan, x.work]); }), p = all.filter(function (x) { return !x.ok; });
     b.append(el('p', { className: 'info', textContent: 'Observations from ' + dmy(D.obsFrom) + ' onwards.' }), stats([['Pending', fmt(p.length)], ['Pending over 30 days', fmt(p.filter(function (x) { return gap(x.date, D.today) > 30; }).length)], ['Closed', fmt(all.length - p.length) + ' of ' + fmt(all.length)]]));
+    var by = {}; D.obs.filter(function (x) { return hit(x, { q: f.q }, [x.text, x.plan, x.work]); }).forEach(function (x) { var o = by[x.line] = by[x.line] || [0, 0]; o[x.ok ? 1 : 0]++; });
+    b.append(chart('By line. Tap one to see only that line', [legend([['Pending', C.wait], ['Closed', C.done]]), hbars(Object.keys(by).sort(function (x, y) { return by[y][0] - by[x][0] || by[y][1] - by[x][1]; }).map(function (l) { return { name: l, parts: [[by[l][0], C.wait], [by[l][1], C.done]], text: by[l][0] + ' of ' + (by[l][0] + by[l][1]), on: f.line === l, tap: function () { f.line = f.line === l ? '' : l; redraw(); } }; }))]));
     var list = newest(all.filter(function (x) { return !f.s || (f.s === 'p') === !x.ok; })); if (f.s === 'p') list.reverse();
     excel(b, 'Observations', ['DATE', 'LINE', 'MACHINE', 'OBSERVATION', 'WORK PLAN', 'WORK DONE', 'STATUS', 'CLOSED ON'], [12, 18, 28, 55, 45, 45, 12, 13], list.map(function (x) { return [x.date, x.line, x.m, x.text, x.plan, x.work, x.ok ? 'CLOSED' : 'PENDING', x.done ? dmy(x.done) : '']; }));
     if (!list.length) b.append(el('p', { className: 'info', textContent: 'Nothing here.' })); else more(b, list, obsItem, 20);
@@ -396,8 +515,10 @@ function inspItem(x, inM) {
 function inspPage(box) {
   filters(box, 'insp', [['s', 'Show', [['last', 'Last check of each machine'], ['r', 'Checks with remarks'], ['stop', 'Stopped machines'], ['', 'All checks']], 'last'], ['line', 'Line', lines('insp')], ['q', 'Search', 'text']], function (b, f) {
     var all = D.insp.filter(function (x) { return hit(x, f, [x.note, x.by, x.bad.join(' ')]); }), last = lastPer(all);
-    var list = newest(f.s === 'last' ? last : f.s === 'r' ? all.filter(inspBad) : f.s === 'stop' ? last.filter(function (x) { return x.status === 'STOPPED'; }) : all);
+    var list = newest(f.day ? all.filter(function (x) { return x.date === f.day && (f.s !== 'r' || inspBad(x)); }) : f.s === 'last' ? last : f.s === 'r' ? all.filter(inspBad) : f.s === 'stop' ? last.filter(function (x) { return x.status === 'STOPPED'; }) : all);
+    var ch = chips([[f.day && dmy(f.day), function () { f.day = ''; }]]); if (ch) b.append(ch);
     b.append(stats([['Machines checked', fmt(last.length)], ['Stopped at last check', fmt(last.filter(function (x) { return x.status === 'STOPPED'; }).length)], ['Checks today', fmt(all.filter(function (x) { return x.date === D.today; }).length)]]));
+    b.append(chart('Checks per day. Tap a day to see its checks', [legend([['No remarks', C.done], ['With remarks', C.wait]]), inspCols(all, lastDays(14), f.day, function (d) { f.day = f.day === d ? '' : d; redraw(); })]));
     excel(b, 'Shift inspection', ['DATE', 'TIME', 'SHIFT', 'LINE', 'MACHINE', 'STATUS', 'OIL LEVEL', 'CT', 'TEMPERATURES', 'NOT OK', 'REMARKS', 'INSPECTOR'], [12, 8, 7, 16, 24, 11, 10, 10, 60, 30, 50, 24],
       list.map(function (x) { return [x.date, x.time, x.shift, x.line, x.m, x.status, x.oil, x.ct, x.temps.map(function (t) { return t.join(' '); }).join(', '), x.bad.join(', '), x.note, x.by]; }));
     if (!list.length) b.append(el('p', { className: 'info', textContent: 'Nothing here.' })); else more(b, list, inspItem, 25);
@@ -412,8 +533,11 @@ function nasItem(x, inM) {
 function nasPage(box) {
   filters(box, 'nas', [['s', 'Show', [['last', 'Last test of each machine'], ['h', 'All tests above ' + D.nasLimit], ['', 'All tests']], 'last'], ['line', 'Line', lines('nas')], ['q', 'Search', 'text']], function (b, f) {
     var all = D.nas.filter(function (x) { return hit(x, f, [x.plan]); }), last = lastPer(all), hi = function (x) { return x.value > D.nasLimit; };
-    var list = f.s === 'last' ? last.sort(function (x, y) { return y.value - x.value; }) : newest(f.s === 'h' ? all.filter(hi) : all);
+    var ch = chips([[f.mon && mname(f.mon), function () { f.mon = ''; }]]); if (ch) b.append(ch);
+    var list = f.mon ? all.filter(function (x) { return x.date.slice(0, 7) === f.mon; }).sort(function (x, y) { return y.value - x.value; }) : f.s === 'last' ? last.sort(function (x, y) { return y.value - x.value; }) : newest(f.s === 'h' ? all.filter(hi) : all);
     b.append(el('p', { className: 'info', textContent: 'Allowed value: ' + D.nasLimit + ' or below.' }), stats([['Machines tested', fmt(last.length)], ['Above limit at last test', fmt(last.filter(hi).length), last.filter(hi).length ? 'red' : '']]));
+    b.append(chart('Tests per month. Tap a month', [nasLegend(), cols(months(9).map(function (m) { var l = all.filter(function (x) { return x.date.slice(0, 7) === m; }), h = l.filter(hi).length; return { label: MON[m.slice(5) - 1], tip: mname(m) + ': ' + l.length + ' tests, ' + h + ' above ' + D.nasLimit, parts: [[h, C.bad], [l.length - h, C.ok]], on: f.mon === m, tap: l.length && function () { f.mon = f.mon === m ? '' : m; redraw(); } }; }), { whole: 1 })]),
+      chart('Highest at last test. Tap a machine', [nasBars(last, 10)]));
     excel(b, 'NAS values', ['TEST DATE', 'LINE', 'MACHINE', 'GRADE', 'NAS VALUE', 'ACTION PLAN'], [12, 18, 32, 10, 11, 45], list.map(function (x) { return [x.date, x.line, x.m, x.grade, x.value, x.plan]; }));
     if (!list.length) b.append(el('p', { className: 'info', textContent: 'Nothing here.' })); else more(b, list, nasItem, 30);
   });
@@ -430,7 +554,12 @@ function sparePage(box) {
     var all = D.spare.filter(function (x) { return hit(x, f, [x.what, x.why, x.note]); }), off = all.filter(function (x) { return x.off && x.off >= x.fit; });
     b.append(stats([['In use', fmt(all.filter(function (x) { return !x.off; }).length)], ['Removed', fmt(all.filter(function (x) { return x.off; }).length)],
       ['Average life', off.length ? days(Math.round(off.reduce(function (s, x) { return s + gap(x.fit, x.off); }, 0) / off.length)) : '–']]));
-    var list = spareSort(all.filter(function (x) { return !f.s || (f.s === 'u') === !x.off; }));
+    var ch = chips([[f.mon && 'Removed in ' + mname(f.mon), function () { f.mon = ''; }]]); if (ch) b.append(ch);
+    var life = {}; off.forEach(function (x) { (life[x.what] = life[x.what] || []).push(gap(x.fit, x.off)); });
+    var avg = function (a) { return Math.round(a.reduce(function (s, v) { return s + v; }, 0) / a.length); };
+    b.append(chart('Removed per month. Tap a month', [spareCols(all, 12, f.mon, function (m) { f.mon = f.mon === m ? '' : m; redraw(); })]));
+    if (off.length) b.append(chart('Shortest average life, in days. Tap a spare', [hbars(Object.keys(life).sort(function (x, y) { return avg(life[x]) - avg(life[y]); }).slice(0, 10).map(function (w) { return { name: w, parts: [[Math.max(avg(life[w]), .5), '#6a4ce2']], text: fmt(avg(life[w])) + ' (' + life[w].length + ')', on: f.q === w, tap: function () { f.q = f.q === w ? '' : w; f.s = f.q ? '' : 'u'; redraw(); } }; }))]));
+    var list = spareSort(all.filter(function (x) { return f.mon ? x.off >= x.fit && x.off.slice(0, 7) === f.mon : !f.s || (f.s === 'u') === !x.off; }));
     if (f.s === 'u') list.reverse();
     excel(b, 'Spare life', ['FITTED', 'LINE', 'MACHINE', 'SPARE', 'REMOVED', 'STATUS', 'REASON', 'PARTS'], [12, 16, 20, 26, 13, 26, 50, 70], list.map(function (x) { return [x.fit, x.line, x.m, x.what, x.off ? dmy(x.off) : '', spareState(x).t, x.why, x.parts.map(function (p) { return p.join(': '); }).join(', ')]; }));
     if (!list.length) b.append(el('p', { className: 'info', textContent: 'Nothing here.' })); else more(b, list, spareItem, 25);
