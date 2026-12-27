@@ -49,6 +49,7 @@ label{display:block;font-size:14px;color:var(--mute);margin-bottom:3px}
 .menu{position:relative}.menu [role=menu]{position:absolute;right:0;top:calc(100% + 8px);width:210px;background:#fff;border-radius:10px;box-shadow:0 8px 28px #0006;overflow:hidden}
 .menu [role=menu] button{display:block;width:100%;min-height:52px;text-align:left;padding:0 16px;border:0;border-radius:0;background:#fff;color:#1a2422;font-weight:600}
 .menu [role=menu] button+button{border-top:1px solid #dfe5e3}.menu [role=menu] button:hover,.menu [role=menu] button:focus-visible{background:#eef3f1}
+@media(max-width:479px){.filters>div:last-child:nth-child(odd){grid-column:1/-1}}
 .dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.find .dates{margin:0}.dates .err{grid-column:1/-1;margin:0}.dates button{grid-column:1/-1;color:var(--link);font-size:14px}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px}
 .stats{display:flex;flex-wrap:wrap;gap:6px 26px;margin-bottom:12px}.stats div{font-size:14px;color:var(--mute)}
@@ -445,21 +446,36 @@ function more(box, list, item, n) {
 }
 /* Filters: [key, label, options or 'text']. Values stay while the app is open. */
 function filters(box, page, defs, draw) {
-  var f = F[page] = F[page] || {}, row = el('div', { className: 'filters' }), body = el('div');
+  var f = F[page] = F[page] || {}, row = el('div', { className: 'filters' }), body = el('div'), ls, ms;
+  /* The Machine list: all machines under their lines, or only those of the chosen line. */
+  var fill = function () {
+    if (f.m && f.m.split('|')[0] !== f.line) f.m = '';
+    var by = {}, sort = function (a, b) { return a.localeCompare(b, 'en', { numeric: true }); };
+    D[page].forEach(function (x) { if (!f.line || x.line === f.line) (by[x.line] = by[x.line] || {})[x.m] = 1; });
+    if (f.m) (by[f.line] = by[f.line] || {})[f.m.split('|')[1]] = 1;
+    var opts = function (l) { return Object.keys(by[l]).sort(sort).map(function (m) { return el('option', { value: l + '|' + m, textContent: m }); }); };
+    ms.replaceChildren(el('option', { value: '', textContent: 'All machines' }));
+    Object.keys(by).sort(function (a, b) { return lineOrder(a) - lineOrder(b) || sort(a, b); }).forEach(function (l) {
+      if (f.line) ms.append.apply(ms, opts(l)); else ms.append(el('optgroup', { label: l }, opts(l)));
+    });
+    ls.value = f.line; ms.value = f.m;
+  };
+  var at = defs.map(function (d) { return d[0]; }).indexOf('line') + 1;
+  defs = defs.slice(0, at).concat([['m', 'Machine', []]], defs.slice(at));
   defs.forEach(function (d) {
     var id = page + d[0], i;
-    if (d[2] === 'text') { i = el('input', { id: id, type: 'search', placeholder: 'Machine or word' }); i.oninput = function () { f[d[0]] = i.value; run(); }; }
-    else { i = el('select', { id: id }, d[2].map(function (o) { return el('option', { value: o[0], textContent: o[1] }); })); i.onchange = function () { f[d[0]] = i.value; run(); }; }
+    if (d[2] === 'text') { i = el('input', { id: id, type: 'search', placeholder: 'Type any word' }); i.oninput = function () { f[d[0]] = i.value; run(); }; }
+    else { i = el('select', { id: id }, d[2].map(function (o) { return el('option', { value: o[0], textContent: o[1] }); })); i.onchange = function () { f[d[0]] = i.value; if (d[0] === 'm' && i.value) f.line = i.value.split('|')[0]; if (d[0] === 'm' || d[0] === 'line') fill(); run(); }; }
     if (f[d[0]] === undefined) f[d[0]] = d[3] || '';
-    i.value = f[d[0]];
+    i.value = f[d[0]]; if (d[0] === 'line') ls = i; if (d[0] === 'm') ms = i;
     row.append(el('div', {}, [el('label', { htmlFor: id, textContent: d[1] }), i]));
   });
   var run = function () { body.replaceChildren(); draw(body, f); };
-  box.append(row, body); run();
+  fill(); box.append(row, body); run();
 }
 function lines(k) { var m = {}; D[k].forEach(function (x) { m[x.line] = 1; }); return [['', 'All lines']].concat(Object.keys(m).sort().map(function (l) { return [l, l]; })); }
 function hit(x, f, words) {
-  if (f.line && x.line !== f.line) return false;
+  if (f.line && x.line !== f.line || f.m && x.line + '|' + x.m !== f.m) return false;
   var q = (f.q || '').trim().toLowerCase();
   return !q || q.split(/\s+/).every(function (w) { return [x.m, x.as, x.line].concat(words).join(' ').toLowerCase().indexOf(w) >= 0; });
 }
@@ -515,7 +531,7 @@ function bdPage(box) {
     /* Every chart follows the other selections, but keeps its own bars visible. */
     var pick = function (skip) {
       return D.bd.filter(function (x) {
-        return x.date >= from && x.date <= to && (!f.dept || x.dept === f.dept) && hit(x, f, [x.key, x.text, x.cause, x.work, x.sap]) && (skip === 'r' || !f.r || x.date >= f.r[0] && x.date <= f.r[1]) &&
+        return x.date >= from && x.date <= to && (!f.dept || x.dept === f.dept) && hit(x, { line: f.line, q: f.q }, [x.key, x.text, x.cause, x.work, x.sap]) && (skip === 'r' || !f.r || x.date >= f.r[0] && x.date <= f.r[1]) &&
           (skip === 'm' || !f.m || x.line + '|' + x.m === f.m) && (skip === 'key' || !f.key || (x.key || 'NOT ENTERED') === f.key) && (skip === 'shift' || !f.shift || x.shift === f.shift);
       });
     };
