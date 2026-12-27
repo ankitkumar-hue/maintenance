@@ -124,7 +124,7 @@ function askSignIn(t) {
 }
 $('signIn').onsubmit = function (e) {
   e.preventDefault(); $('go').disabled = true; $('sMsg').textContent = '';
-  post('signIn', [$('name').value, $('pw').value], function (t) { $('go').disabled = false; $('name').value = $('pw').value = ''; setToken(t); load(90); },
+  post('signIn', [$('name').value, $('pw').value, true], function (t) { $('go').disabled = false; $('name').value = $('pw').value = ''; setToken(t.token || t); ready(t.data); load(90); },
     function (t) { $('go').disabled = false; $('sMsg').textContent = t; });
 };
 [].forEach.call(document.querySelectorAll('.eye'), function (c) {
@@ -152,12 +152,20 @@ function post(fn, args, ok, bad) {
 /* The last data stays on the phone until sign out, so the app opens at once. */
 function saveData(d) { try { if (d) localStorage.setItem('maintData', JSON.stringify(d)); else localStorage.removeItem('maintData'); } catch (x) { try { localStorage.removeItem('maintData'); } catch (y) {} } }
 function savedData() { try { return JSON.parse(kept('maintData') || 'null'); } catch (x) { return null; } }
+/* Shows the server's last data at once; load() then brings the latest. */
+function ready(d) { if (d && token && !D) { D = d; $('signIn').hidden = true; $('app').hidden = false; show(); } }
+/* New data must not close a list or date box that is being used, so drawing waits until the person leaves it. */
+function showNew() {
+  var a = document.activeElement;
+  if (a && $('app').contains(a) && /^(INPUT|SELECT)$/.test(a.tagName)) a.addEventListener('blur', function () { setTimeout(function () { if (D && token) redraw(); }, 0); }, { once: true });
+  else redraw();
+}
 function load(days) {
   if (loading) return;
   loading = true; $('signIn').hidden = true; $('app').hidden = false; $('menu').hidden = false; $('who').textContent = 'Updating…';
   var first = !D;
   if (first) $('app').replaceChildren(el('p', { className: 'info', textContent: 'Loading the maintenance data. This can take a few seconds…' }));
-  post('getData', [days], function (d) { loading = false; $('who').textContent = 'ADMIN ▾'; if (!token) return; D = d; if (d.days === 90) saveData(d); show(); },
+  post('getData', [days], function (d) { loading = false; $('who').textContent = 'ADMIN ▾'; if (!token) return; var had = D && D.days === d.days; D = d; if (d.days === 90) saveData(d); if (had) showNew(); else redraw(); },
     function (t) {
       loading = false; $('who').textContent = 'ADMIN ▾';
       if (!token) return;
@@ -686,7 +694,7 @@ window.addEventListener('beforeinstallprompt', function (e) { e.preventDefault()
 window.addEventListener('appinstalled', function () { $('install').hidden = true; });
 $('install').onclick = function () { if (installAsk) { installAsk.prompt(); installAsk = null; $('install').hidden = true; } };
 
-if (token) { D = savedData(); if (D) { $('app').hidden = false; show(); } load(90); } else askSignIn('');
+if (token) { D = savedData(); if (D) { $('app').hidden = false; show(); } load(90); if (!D) post('getReady', [], ready, function () {}); } else askSignIn('');
 </script>
 </body>
 </html>
