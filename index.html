@@ -46,7 +46,9 @@ button:disabled,select:disabled{opacity:.55}
 .red{color:var(--red)}
 .find{display:grid;gap:6px;margin-bottom:12px}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:3px}
-.acct{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.acct button{color:var(--link);font-size:14px}
+.menu{position:relative}.menu [role=menu]{position:absolute;right:0;top:calc(100% + 8px);width:210px;background:#fff;border-radius:10px;box-shadow:0 8px 28px #0006;overflow:hidden}
+.menu [role=menu] button{display:block;width:100%;min-height:52px;text-align:left;padding:0 16px;border:0;border-radius:0;background:#fff;color:#1a2422;font-weight:600}
+.menu [role=menu] button+button{border-top:1px solid #dfe5e3}.menu [role=menu] button:hover,.menu [role=menu] button:focus-visible{background:#eef3f1}
 .dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.find .dates{margin:0}.dates .err{grid-column:1/-1;margin:0}.dates button{grid-column:1/-1;color:var(--link);font-size:14px}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px}
 .stats{display:flex;flex-wrap:wrap;gap:6px 26px;margin-bottom:12px}.stats div{font-size:14px;color:var(--mute)}
@@ -77,7 +79,8 @@ dialog{border:0;border-radius:10px;padding:12px;max-width:min(94vw,900px)}dialog
 </style>
 </head>
 <body>
-<header><div class="wrap hbar"><button id="back" hidden aria-label="Back to home">←</button><h1 id="title">Maintenance</h1><button id="fresh" hidden>Refresh</button></div></header>
+<header><div class="wrap hbar"><button id="back" hidden aria-label="Back to home">←</button><h1 id="title">Maintenance</h1><div class="menu" id="menu" hidden><button id="who" aria-haspopup="menu" aria-expanded="false">ADMIN ▾</button>
+<div id="drop" role="menu" hidden><button role="menuitem" id="fresh">Refresh</button><button role="menuitem" id="logOut">Log out</button><button role="menuitem" id="chPw">Change password</button></div></div></div></header>
 <div class="wrap" id="install" hidden style="padding-top:14px"><button class="main" style="width:100%">Install app on this phone</button></div>
 <form id="signIn" class="box" hidden><div class="card">
   <h2>Sign in</h2>
@@ -115,7 +118,7 @@ function el(tag, props, kids) {
 function kept(k) { try { return localStorage.getItem(k) || ''; } catch (x) { return ''; } }
 function setToken(v) { token = v; try { if (v) localStorage.setItem('maintToken', v); else localStorage.removeItem('maintToken'); } catch (x) {} }
 function askSignIn(t) {
-  setToken(''); saveData(null); D = null; route = ''; $('app').replaceChildren(); $('app').hidden = $('fresh').hidden = $('back').hidden = true; $('signIn').hidden = false;
+  setToken(''); saveData(null); D = null; route = ''; $('app').replaceChildren(); $('app').hidden = $('menu').hidden = $('back').hidden = true; $('signIn').hidden = false;
   ['pic', 'pwBox'].forEach(function (d) { if ($(d).open) $(d).close(); });
   $('title').textContent = 'Maintenance'; $('sMsg').textContent = t; $('name').value = $('pw').value = ''; $('name').focus();
 }
@@ -151,12 +154,12 @@ function saveData(d) { try { if (d) localStorage.setItem('maintData', JSON.strin
 function savedData() { try { return JSON.parse(kept('maintData') || 'null'); } catch (x) { return null; } }
 function load(days) {
   if (loading) return;
-  loading = true; $('signIn').hidden = true; $('app').hidden = false; $('fresh').hidden = false; $('fresh').disabled = true; $('fresh').textContent = 'Updating…';
+  loading = true; $('signIn').hidden = true; $('app').hidden = false; $('menu').hidden = false; $('who').textContent = 'Updating…';
   var first = !D;
   if (first) $('app').replaceChildren(el('p', { className: 'info', textContent: 'Loading the maintenance data. This can take a few seconds…' }));
-  post('getData', [days], function (d) { loading = false; $('fresh').disabled = false; $('fresh').textContent = 'Refresh'; if (!token) return; D = d; if (d.days === 90) saveData(d); show(); },
+  post('getData', [days], function (d) { loading = false; $('who').textContent = 'ADMIN ▾'; if (!token) return; D = d; if (d.days === 90) saveData(d); show(); },
     function (t) {
-      loading = false; $('fresh').disabled = false; $('fresh').textContent = 'Refresh';
+      loading = false; $('who').textContent = 'ADMIN ▾';
       if (!token) return;
       if (first) $('app').replaceChildren(el('p', { className: 'err', textContent: t })); else { D.noMore = days; alert(t); show(); }
     });
@@ -276,7 +279,7 @@ function rangeOf(o) {
 function needOlder(box, days) {
   days = Math.min(days, 1100);
   if (days <= D.days) return false;
-  if (D.noMore === days) { box.append(el('p', { className: 'err', textContent: 'Older breakdowns could not be loaded. Tap Refresh to try again.' })); return true; }
+  if (D.noMore === days) { box.append(el('p', { className: 'err', textContent: 'Older breakdowns could not be loaded. Tap ADMIN, then Refresh, to try again.' })); return true; }
   box.append(el('p', { className: 'info', textContent: 'Loading older breakdowns…' })); load(days); return true;
 }
 function span(r) { return r[0] === r[1] ? dmy(r[0]) : r[0].slice(8) === '01' && r[1].slice(8) === '31' ? MON[r[0].slice(5, 7) - 1] + ' ' + r[0].slice(0, 4) : dm(r[0]) + ' to ' + dm(r[1]); }
@@ -311,7 +314,14 @@ function show() {
   if (p) p.draw(box, h.slice(key.length + 1)); else home(box);
 }
 $('back').onclick = function () { go(''); };
+/* ADMIN menu: opens on tap, closes on a choice, a tap outside or Esc. */
+function menu(open) { $('drop').hidden = !open; $('who').setAttribute('aria-expanded', open); }
+$('who').onclick = function () { menu($('drop').hidden); };
+document.addEventListener('click', function (e) { if (!$('who').contains(e.target)) menu(false); });
+document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !$('drop').hidden) { menu(false); $('who').focus(); } });
 $('fresh').onclick = function () { load(D ? D.days : 90); };
+$('chPw').onclick = function () { $('pwForm').reset(); ['p0', 'p1', 'p2'].forEach(function (i) { $(i).type = 'password'; }); $('pMsg').textContent = ''; $('pwBox').showModal(); };
+$('logOut').onclick = function () { askSignIn(''); };
 
 function home(box) {
   var t = D.today, y = plus(t, -1), in_ = function (a, b) { return D.bd.filter(function (x) { return x.date >= a && x.date <= b; }); };
@@ -322,10 +332,6 @@ function home(box) {
   var last = lastPer(D.insp), today = D.insp.filter(function (x) { return x.date === t; }), rem = D.insp.filter(function (x) { return x.date >= y && inspBad(x); });
   var nas = lastPer(D.nas), high = nas.filter(function (x) { return x.value > D.nasLimit; });
   var used = D.spare.filter(function (s) { return !s.off; }), changed = D.spare.filter(function (s) { return s.off >= s.fit && s.off >= plus(t, -30); });
-  var ch = el('button', { textContent: 'Change password' }), out = el('button', { textContent: 'Log out' });
-  ch.onclick = function () { $('pwForm').reset(); ['p0', 'p1', 'p2'].forEach(function (i) { $(i).type = 'password'; }); $('pMsg').textContent = ''; $('pwBox').showModal(); };
-  out.onclick = function () { askSignIn(''); };
-  box.append(el('div', { className: 'acct' }, [ch, out]));
   box.append(el('p', { className: 'info', textContent: 'Updated ' + dmy(D.at.slice(0, 10)) + ', ' + D.at.slice(11) }), finder(''));
   var tile = function (h, title, color, big, small, lines, red, kids) {
     var band = el('button', { className: 'band' }, [el('span', { textContent: title }), '›']);
