@@ -46,6 +46,7 @@ button:disabled,select:disabled{opacity:.55}
 .red{color:var(--red)}
 .find{display:grid;gap:6px;margin-bottom:12px}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:3px}
+.acct{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.acct button{color:var(--link);font-size:14px}
 .dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.find .dates{margin:0}.dates .err{grid-column:1/-1;margin:0}.dates button{grid-column:1/-1;color:var(--link);font-size:14px}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px}
 .stats{display:flex;flex-wrap:wrap;gap:6px 26px;margin-bottom:12px}.stats div{font-size:14px;color:var(--mute)}
@@ -321,6 +322,10 @@ function home(box) {
   var last = lastPer(D.insp), today = D.insp.filter(function (x) { return x.date === t; }), rem = D.insp.filter(function (x) { return x.date >= y && inspBad(x); });
   var nas = lastPer(D.nas), high = nas.filter(function (x) { return x.value > D.nasLimit; });
   var used = D.spare.filter(function (s) { return !s.off; }), changed = D.spare.filter(function (s) { return s.off >= s.fit && s.off >= plus(t, -30); });
+  var ch = el('button', { textContent: 'Change password' }), out = el('button', { textContent: 'Log out' });
+  ch.onclick = function () { $('pwForm').reset(); ['p0', 'p1', 'p2'].forEach(function (i) { $(i).type = 'password'; }); $('pMsg').textContent = ''; $('pwBox').showModal(); };
+  out.onclick = function () { askSignIn(''); };
+  box.append(el('div', { className: 'acct' }, [ch, out]));
   box.append(el('p', { className: 'info', textContent: 'Updated ' + dmy(D.at.slice(0, 10)) + ', ' + D.at.slice(11) }), finder(''));
   var tile = function (h, title, color, big, small, lines, red, kids) {
     var band = el('button', { className: 'band' }, [el('span', { textContent: title }), '›']);
@@ -347,10 +352,6 @@ function home(box) {
     tile('spare', 'Spare life', '#8c2a63', fmt(changed.length), 'removed in the last 30 days', [used.length + ' spares in use'], 0,
       [sub('Removed per month'), spareCols(D.spare, 6, '', function (m) { F.spare = { s: 'r', mon: m }; go('spare'); })])
   ].filter(Boolean)));
-  var ch = el('button', { textContent: 'Change password' }), out = el('button', { textContent: 'Sign out' });
-  ch.onclick = function () { $('pwForm').reset(); ['p0', 'p1', 'p2'].forEach(function (i) { $(i).type = 'password'; }); $('pMsg').textContent = ''; $('pwBox').showModal(); };
-  out.onclick = function () { askSignIn(''); };
-  box.append(el('div', { className: 'acts', style: 'margin-top:20px' }, [ch, out]));
 }
 
 function months(n) { var y = +D.today.slice(0, 4) * 12 + +D.today.slice(5, 7) - 1, a = []; for (var i = n - 1; i >= 0; i--) a.push(Math.floor((y - i) / 12) + '-' + ('0' + ((y - i) % 12 + 1)).slice(-2)); return a; }
