@@ -46,6 +46,7 @@ button:disabled,select:disabled{opacity:.55}
 .red{color:var(--red)}
 .find{display:grid;gap:6px;margin-bottom:12px}
 label{display:block;font-size:14px;color:var(--mute);margin-bottom:3px}
+.dates{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:12px}.find .dates{margin:0}.dates .err{grid-column:1/-1;margin:0}.dates button{grid-column:1/-1;color:var(--link);font-size:14px}
 .filters{display:grid;grid-template-columns:repeat(auto-fit,minmax(145px,1fr));gap:10px;margin-bottom:12px}
 .stats{display:flex;flex-wrap:wrap;gap:6px 26px;margin-bottom:12px}.stats div{font-size:14px;color:var(--mute)}
 .stats b{display:block;font-size:23px;color:var(--ink);font-variant-numeric:tabular-nums}
@@ -156,7 +157,7 @@ function load(days) {
     function (t) {
       loading = false; $('fresh').disabled = false; $('fresh').textContent = 'Refresh';
       if (!token) return;
-      if (first) $('app').replaceChildren(el('p', { className: 'err', textContent: t })); else { alert(t); show(); }
+      if (first) $('app').replaceChildren(el('p', { className: 'err', textContent: t })); else { D.noMore = days; alert(t); show(); }
     });
 }
 
@@ -237,9 +238,49 @@ function buckets(n) {
   for (i = 11; i >= 0; i--) { var k = y * 12 + m - 1 - i, s = Math.floor(k / 12) + '-' + ('0' + (k % 12 + 1)).slice(-2); out.push({ a: s + '-01', b: s + '-31', label: MON[k % 12] }); }
   return out;
 }
+/* Days up to a month, weeks up to four months, then months. */
+function bucketsOf(a, b) {
+  var n = gap(a, b) + 1, out = [], s = a, e;
+  while (s <= b && out.length < 60) {
+    e = n <= 31 ? s : n <= 124 ? plus(s, 6) : plus(plus(s.slice(0, 8) + '01', 31).slice(0, 8) + '01', -1);
+    if (e > b) e = b;
+    out.push({ a: s, b: e, label: n > 124 ? MON[s.slice(5, 7) - 1] : dm(s) }); s = plus(e, 1);
+  }
+  return out;
+}
+/* From and To boxes. obj.a and obj.b keep the dates; both are empty when no dates are chosen. */
+function dateBoxes(id, obj, done) {
+  var box = el('div', { className: 'dates' }), err = el('p', { className: 'err', hidden: true }), make = function (k, text) {
+    var i = el('input', { type: 'date', id: id + k, max: D.today, value: obj[k] || '' });
+    i.onchange = function () {
+      var a = $(id + 'a').value, b = $(id + 'b').value;
+      if (a && a < '2020-01-01' || b && b < '2020-01-01') return; /* year not typed fully yet */
+      err.hidden = true;
+      if (a && b && a > b) { err.textContent = 'The From date is after the To date.'; err.hidden = false; return; }
+      if (a > D.today || b > D.today) { err.textContent = 'The date cannot be in the future.'; err.hidden = false; return; }
+      obj.a = a; obj.b = b; done();
+    };
+    return el('div', {}, [el('label', { htmlFor: id + k, textContent: text }), i]);
+  };
+  box.append(make('a', 'From'), make('b', 'To'), err);
+  if (obj.a || obj.b) { var c = el('button', { textContent: 'Clear dates' }); c.onclick = function () { obj.a = obj.b = ''; done(); }; box.append(c); }
+  return box;
+}
+/* The chosen dates, with a missing end filled in, or null. */
+function rangeOf(o) {
+  if (!o || !o.a && !o.b) return null;
+  var b = o.b || D.today; return { a: o.a || plus(b, -89), b: b };
+}
+/* True when older breakdowns had to be asked for first. */
+function needOlder(box, days) {
+  days = Math.min(days, 1100);
+  if (days <= D.days) return false;
+  if (D.noMore === days) { box.append(el('p', { className: 'err', textContent: 'Older breakdowns could not be loaded. Tap Refresh to try again.' })); return true; }
+  box.append(el('p', { className: 'info', textContent: 'Loading older breakdowns…' })); load(days); return true;
+}
 function span(r) { return r[0] === r[1] ? dmy(r[0]) : r[0].slice(8) === '01' && r[1].slice(8) === '31' ? MON[r[0].slice(5, 7) - 1] + ' ' + r[0].slice(0, 4) : dm(r[0]) + ' to ' + dm(r[1]); }
 function trend(list, n, r, tap) {
-  return cols(buckets(n).map(function (k) {
+  return cols((n.map ? n : buckets(n)).map(function (k) {
     var l = list.filter(function (x) { return x.date >= k.a && x.date <= k.b; });
     return { label: k.label, tip: span([k.a, k.b]) + ': ' + hrs(sum(l)) + ', ' + l.length + ' breakdowns', parts: byDept(l), on: r && r[0] === k.a, tap: l.length && function () { tap([k.a, k.b]); } };
   }), { unit: 'h' });
@@ -347,16 +388,24 @@ function finder(now) {
   ls.value = now ? line : F.line && seen[F.line] ? F.line : ''; fill(); ms.value = now;
   ls.onchange = function () { F.line = ls.value; fill(); };
   ms.onchange = function () { if (ms.value) go('m/' + encodeURIComponent(ms.value)); };
-  return el('div', { className: 'card find' }, [el('b', { textContent: 'See everything about one machine' }), el('div', {}, [el('label', { htmlFor: 'fl', textContent: 'Line' }), ls]), el('div', {}, [el('label', { htmlFor: 'fm', textContent: 'Machine' }), ms])]);
+  return el('div', { className: 'card find' }, [el('b', { textContent: 'See everything about one machine' }), el('div', {}, [el('label', { htmlFor: 'fl', textContent: 'Line' }), ls]), el('div', {}, [el('label', { htmlFor: 'fm', textContent: 'Machine' }), ms]),
+    dateBoxes('fd', F.dates = F.dates || {}, redraw)]);
 }
 function machinePage(box, key) {
   key = decodeURIComponent(key); box.append(finder(key));
-  var of = function (k) { return D[k].filter(function (x) { return x.line + '|' + x.m === key; }); };
+  var g = rangeOf(F.dates);
+  if (g && needOlder(box, gap(g.a, D.today) + 1)) return;
+  /* With dates chosen, every section shows only those dates. A spare counts if it was fitted at any time in them. */
+  var of = function (k) {
+    return D[k].filter(function (x) {
+      return x.line + '|' + x.m === key && (!g || (k === 'spare' ? x.fit <= g.b && (!x.off || x.off >= g.a) : k === 'pm' || x.date >= g.a && x.date <= g.b));
+    });
+  };
   var bd = newest(of('bd')), pm = of('pm'), obs = newest(of('obs')), insp = newest(of('insp')), nas = newest(of('nas')), sp = spareSort(of('spare'));
-  box.append(el('p', { className: 'info', textContent: key.split('|')[0] }), stats([['Breakdowns, ' + D.days + ' days', fmt(bd.length)], ['Breakdown time', hrs(sum(bd))], ['Pending observations', fmt(obs.filter(function (o) { return !o.ok; }).length)]]));
-  var mine = function (set) { return Object.assign({ d: '90', line: key.split('|')[0], m: key }, set); };
+  box.append(el('p', { className: 'info', textContent: key.split('|')[0] + (g ? ', ' + dmy(g.a) + ' to ' + dmy(g.b) : '') }), stats([[g ? 'Breakdowns' : 'Breakdowns, ' + D.days + ' days', fmt(bd.length)], ['Breakdown time', hrs(sum(bd))], ['Pending observations', fmt(obs.filter(function (o) { return !o.ok; }).length)]]));
+  var mine = function (set) { return Object.assign(g ? { d: 'c', a: g.a, b: g.b } : { d: '90' }, { line: key.split('|')[0], m: key }, set); }, bk = g ? bucketsOf(g.a, g.b) : buckets(90);
   if (bd.length) {
-    box.append(chart('Hours lost per week', [deptLegend(bd), trend(bd.filter(function (x) { return x.date >= buckets(90)[0].a; }), 90, null, function (r) { openBd(mine({ r: r })); })]),
+    box.append(chart(g ? 'Hours lost' : 'Hours lost per week', [deptLegend(bd), trend(bd.filter(function (x) { return x.date >= bk[0].a; }), bk, null, function (r) { openBd(mine({ r: r })); })]),
       chart('Problem types. Tap one for its breakdowns', [hbars(rank(bd, 'key').slice(0, 6).map(function (r) { return { name: r.name, parts: byDept(bd.filter(function (x) { return (x.key || 'NOT ENTERED') === r.id; })), text: hrs(r.min) + ' (' + r.n + ')', tap: function () { openBd(mine({ key: r.id })); } }; }))]));
   }
   if (nas.length > 1) box.append(chart('NAS value at each test', [nasLegend(), cols(nas.slice(0, 9).reverse().map(function (x) { return { label: dm(x.date), tip: dmy(x.date) + ': NAS ' + x.value, parts: [[x.value, x.value > D.nasLimit ? C.bad : C.ok]] }; }), { limit: D.nasLimit, whole: 1 })]));
@@ -365,7 +414,7 @@ function machinePage(box, key) {
   part('Breakdowns', bd, bdItem, 5); part('Shift inspection', insp, inspItem, 3); part('NAS values', nas, nasItem, 3); part('Spare life', sp, spareItem, 5);
   function part(title, list, item, n) {
     box.append(el('h3', { textContent: title + (list.length ? ' (' + fmt(list.length) + ')' : '') }));
-    if (!list.length) box.append(el('p', { className: 'info', textContent: 'No records.' })); else more(box, list, function (x) { return item(x, true); }, n);
+    if (!list.length) box.append(el('p', { className: 'info', textContent: g ? 'No records in these dates.' : 'No records.' })); else more(box, list, function (x) { return item(x, true); }, n);
   }
 }
 
@@ -439,16 +488,19 @@ function bdItem(x, inM) {
     ['s', x.cause && 'Cause: ' + x.cause], ['s', x.work && 'Action: ' + x.work], ['s', x.reco && 'Recommendation: ' + x.reco], ['s', x.sap && 'Spare SAP code: ' + x.sap], ['s', x.by && 'Shift in-charge: ' + x.by]], [['View photo', x.photo]]);
 }
 function bdPage(box) {
-  filters(box, 'bd', [['d', 'Period', [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last 1 year']], '7'], ['dept', 'Department', [['', 'All'], ['MECHANICAL', 'Mechanical'], ['ELECTRICAL', 'Electrical'], ['UTILITY', 'Utility']]],
+  filters(box, 'bd', [['d', 'Period', [['7', 'Last 7 days'], ['30', 'Last 30 days'], ['90', 'Last 90 days'], ['365', 'Last 1 year'], ['c', 'Choose dates']], '7'], ['dept', 'Department', [['', 'All'], ['MECHANICAL', 'Mechanical'], ['ELECTRICAL', 'Electrical'], ['UTILITY', 'Utility']]],
     ['line', 'Line', lines('bd')], ['q', 'Search', 'text']], function (b, f) {
-    if (+f.d > D.days) { b.append(el('p', { className: 'info', textContent: 'Loading older breakdowns…' })); load(+f.d); return; }
-    var bk = buckets(+f.d), from = bk[0].a;
+    if (f.d === 'c') b.append(dateBoxes('bdd', f, function () { f.r = null; redraw(); }));
+    var g = f.d === 'c' ? rangeOf(f) : null;
+    if (f.d === 'c' && !g) { b.append(el('p', { className: 'info', textContent: 'Choose the From and To dates.' })); return; }
+    if (needOlder(b, g ? gap(g.a, D.today) + 1 : +f.d)) return;
+    var bk = g ? bucketsOf(g.a, g.b) : buckets(+f.d), from = bk[0].a, to = g ? g.b : D.today;
     if (f.m && f.m.split('|')[0] !== f.line) f.m = '';
     if (f.r && !bk.some(function (k) { return k.a === f.r[0] && k.b === f.r[1]; }) && f.r[0] < from) f.r = null;
     /* Every chart follows the other selections, but keeps its own bars visible. */
     var pick = function (skip) {
       return D.bd.filter(function (x) {
-        return x.date >= from && (!f.dept || x.dept === f.dept) && hit(x, f, [x.key, x.text, x.cause, x.work, x.sap]) && (skip === 'r' || !f.r || x.date >= f.r[0] && x.date <= f.r[1]) &&
+        return x.date >= from && x.date <= to && (!f.dept || x.dept === f.dept) && hit(x, f, [x.key, x.text, x.cause, x.work, x.sap]) && (skip === 'r' || !f.r || x.date >= f.r[0] && x.date <= f.r[1]) &&
           (skip === 'm' || !f.m || x.line + '|' + x.m === f.m) && (skip === 'key' || !f.key || (x.key || 'NOT ENTERED') === f.key) && (skip === 'shift' || !f.shift || x.shift === f.shift);
       });
     };
@@ -464,7 +516,7 @@ function bdPage(box) {
     };
     var tl = pick('r'), wl = pick(f.line ? 'm' : ''), kl = pick('key'), sl = pick('shift');
     if (tl.length) {
-      b.append(chart('Hours lost', [deptLegend(tl), trend(tl, +f.d, f.r, function (r) { f.r = f.r && f.r[0] === r[0] ? null : r; redraw(); })]));
+      b.append(chart('Hours lost', [deptLegend(tl), trend(tl, bk, f.r, function (r) { f.r = f.r && f.r[0] === r[0] ? null : r; redraw(); })]));
       if (wl.length) b.append(chart(f.line ? 'Machines in ' + f.line : 'By line. Tap one to see its machines', [hbars(f.line ? row(wl, 'm', f.m, function (id) { return set('m', id); }) : row(wl, 'line', '', function (id) { return set('line', id); }))]));
       if (f.m) { var open = el('button', { className: 'main', textContent: 'Open full page of ' + f.m.split('|')[1], style: 'width:100%;margin-bottom:12px' }); open.onclick = function () { go('m/' + encodeURIComponent(f.m)); }; b.append(open); }
       if (kl.length) b.append(chart('By problem type', [hbars(row(kl, 'key', f.key, function (id) { return set('key', id); }))]));
